@@ -227,11 +227,53 @@
 }
 
 /* Only provider groups have a provider mark followed by the owner label.
-   The disclosure chevron, counts, drag handle and action buttons stay native. */
+   Leave the disclosure chevron, drag handle and action buttons alone. */
 [data-slot="sidebar"] button[data-sidebar-row][aria-expanded]
   > span:has(> svg:is(.lucide-github, .lucide-gitlab)) + span {
   font-weight: 700;
   color: var(--sidebar-foreground);
+}
+
+/* T3 swaps the total for a status icon. The PR count is a separate sibling.
+   Keep helper activity and review markers outside the numeric badge. */
+@media (forced-colors: none) {
+  [data-slot="sidebar"] button[data-sidebar-row^="group:"][aria-expanded]
+    > span.tabular-nums:last-child:not(:has(> *)):not(:empty) {
+    --count-gap: var(--activity-space, 0px);
+    --count-pad: .1875rem;
+    flex: none;
+    box-sizing: border-box;
+    min-inline-size: 1.375rem;
+    block-size: 1.375rem;
+    padding-inline: var(--count-pad);
+    margin-inline-start: calc(var(--count-gap) + var(--review-space, 0px));
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background-color: #dbe8ff;
+    color: #2354a3;
+    font-weight: 600;
+    white-space: nowrap;
+
+    :root.dark & {
+      background-color: #263f66;
+      color: #c5dcff;
+    }
+
+    &::before {
+      translate: calc(0px - var(--count-pad));
+      margin-inline-start: calc(0px - var(--review-space, 0px));
+    }
+    &::after {
+      flex: none;
+      box-sizing: border-box;
+      inline-size: var(--count-gap);
+      margin-inline-start: calc(0px - var(--count-gap));
+      margin-inline-end: 0;
+      translate: calc(0px - var(--review-space, 0px) - var(--count-pad));
+      color: var(--sidebar-muted-foreground, var(--muted-foreground));
+    }
+  }
 }
 
 /* Keep the native row and the shield aligned. Tighten the space below

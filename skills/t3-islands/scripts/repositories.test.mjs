@@ -274,7 +274,8 @@ test('collapsed totals coexist with the Review dot and count each family member 
     styled,
     /\[aria-expanded="false"\]\{&\[data-sidebar-row="group:active:/,
   )
-  assert.match(styled, /--owner-count: "◌ 1 ● 2"/)
+  assert.match(styled, /--owner-count: "◌ 1 ● 2";\s*--activity-space: 3\.72rem/)
+  assert.match(styled, /--review-space: \.88rem/)
   assert.match(
     styled,
     /span:last-child::after\{content: var\(--owner-count,none\)/,

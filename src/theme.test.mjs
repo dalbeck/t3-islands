@@ -337,3 +337,20 @@ test('reading refinements keep native states and avoid decorative edge accents',
     }
   }
 })
+
+test('group totals use a soft blue badge without styling PR counts or status icons', () => {
+  for (const { css } of [buildTheme(false), buildTheme(true), ...presets.values()]) {
+    const selector = 'button[data-sidebar-row^="group:"][aria-expanded]\n    > span.tabular-nums:last-child:not(:has(> *)):not(:empty)'
+    const badge = css.split(selector)[1]?.split('\n  }')[0]
+    assert.ok(badge)
+    assert.match(badge, /min-inline-size: 1\.375rem;\s+block-size: 1\.375rem;/)
+    assert.match(badge, /border-radius: 999px;/)
+    assert.match(badge, /:root\.dark &/)
+    const pairs = [...badge.matchAll(/background-color: (#[\da-f]{6});\s+color: (#[\da-f]{6});/g)]
+    assert.equal(pairs.length, 2)
+    for (const [, background, text] of pairs) {
+      const [a, b] = [luminance(background), luminance(text)].sort((x, y) => x - y)
+      assert.ok((b + 0.05) / (a + 0.05) >= 4.5)
+    }
+  }
+})

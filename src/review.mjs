@@ -170,6 +170,9 @@ ${list} > li {
 }
 ` : ''
   const fallback = masked.length ? `
+${list} > li > :is(${masked.join(',')}):not(:has(${check})) > span:last-child {
+  --review-space: .88rem;
+}
 ${list} > li > :is(${masked.join(',')}):not(:has(${check})) > span:last-child::before {
   content: "";
   align-self: center;
