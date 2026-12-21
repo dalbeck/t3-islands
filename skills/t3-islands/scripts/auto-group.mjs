@@ -167,6 +167,7 @@ export function threadFor(t) {
       t.pendingBackgroundTasks?.length > 0 ||
       t.goal?.status === 'active',
     closed,
+    settled: closed && !t.archivedAt && !t.deletedAt,
     attention,
     request,
     worktreeKey: worktreeKey(t.worktreePath),
