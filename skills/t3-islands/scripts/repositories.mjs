@@ -308,9 +308,10 @@ export function ownerCountCSS(totals = {}, groupID, mode = 'bands') {
   for (const [group, counts] of Object.entries(totals)) {
     if (!groupID.test(group)) throw Error('Invalid owner group ID')
     const text = summary(counts, mode)
+    // Reserve one monospace cell per character plus a gap outside the badge.
     if (text)
       rules.push(
-        `&[data-sidebar-row="group:active:${group}"] > span:last-child { flex: none; --owner-count: "${text}"; }`,
+        `&[data-sidebar-row="group:active:${group}"] > span:last-child { flex: none; --owner-count: "${text}"; --activity-space: ${(text.length * 0.46 + 0.5).toFixed(2)}rem; }`,
       )
   }
   if (!rules.length) return ''
