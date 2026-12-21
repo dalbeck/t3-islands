@@ -1,4 +1,7 @@
+import { compactRules, stripPNG } from '../skills/t3-islands/scripts/compact.mjs'
 import { groupID, threadID } from '../skills/t3-islands/scripts/families.mjs'
+
+export { compactRules }
 
 // Nightly renders the same filled check for an unread completion on cards,
 // outline rows and collapsed group headers. Match its mask, not every green
@@ -53,21 +56,24 @@ export function reviewCSS(
   const groups = []
   const offsets = []
   const masked = []
-  for (const id of new Set(ids)) {
+  const unique = new Set(ids)
+  for (const id of unique) {
     if (!groupID.test(id))
       throw Error('Invalid owner group ID')
+    // Only Review moves owner groups. In Flight leaves them where T3 does.
+    if (inflight) continue
     const toggle = 'button[data-sidebar-row="group:active:' + id + '"]'
     const member = '[data-sidebar-parent="group:active:' + id + '"]'
     const unread = '> ' + active + ' ' + member + ' ' + check
     const normal = active + ':has(' + member + '):not(:has(' + check + '))'
     const ready = active + ':has(' + member + ' ' + check + ')'
-    const offset = '--islands-group-' + groups.length
+    const offset = '--islands-group-' + offsets.length
     offsets.push('var(' + offset + ', 0)')
     const urgent = !!attentionSet?.has(id)
     // A running child can replace the unread glyph even on expanded
     // rows. A dedicated Review accordion already identifies the section.
-    const dedicated = !inflight && reviewIDs.has(id)
-    if (!inflight && !urgent && id !== inFlightID)
+    const dedicated = reviewIDs.has(id)
+    if (!urgent && id !== inFlightID)
       signals.push(dedicated ? '> li > ' + toggle : unread)
     // Collapsed headers only render one status. A higher priority spinner
     // or request can mask another row's unread check. Keep both visible.
@@ -81,17 +87,12 @@ export function reviewCSS(
     const inReview = dedicated
       ? '> li > ' + toggle
       : `${unread}, > li > ${closed}${pending ? '' : ' ' + check}`
-    if (id !== quietID && id !== inFlightID) {
-      if (inflight) {
-        remaining.push(`:has(> li > ${toggle})`)
-      } else if (!urgent && !dedicated) {
-        remaining.push(`:has(> li > ${toggle}):not(:has(${inReview}))`)
-      }
-    }
+    if (id !== quietID && id !== inFlightID && !urgent && !dedicated)
+      remaining.push(`:has(> li > ${toggle}):not(:has(${inReview}))`)
     // Repository blocks already handle sorting, dividers and row corners.
     // Don't also run the generic sibling scans on each of their rows.
     const repository = repoGroups.has(id)
-    const reviewBlock = inflight || id === inFlightID
+    const reviewBlock = id === inFlightID
       ? ''
       : `${list}:has(${inReview}) {
   > li:has(> ${toggle}) {
@@ -141,9 +142,8 @@ export function reviewCSS(
 }`
     groups.push(`
 /* Count this header on its own row and every following sibling. */
-${list} > li:has(> ${toggle}),
-${list} > li:has(> ${toggle}) ~ li {
-  ${offset}: 3;
+${list} > li:has(> ${toggle}) {
+  &, & ~ li { ${offset}: 3; }
 }
 
 ${urgent ? `${list} > li:has(> ${toggle}) {
@@ -159,14 +159,15 @@ ${reviewBlock}`)
   // order. Leave -1 for loose results and the trailing Review separator.
   // Derive --islands-inflight-base from the same stride scale so In Flight
   // stays strictly above Review, Working and Active at any N and stride.
+  const base = `--islands-inflight-base: calc(-3000 + ${-3 * (unique.size + 1) - 4} * var(--islands-stride, 1));`
   const ranks = offsets.length ? `
 ${list} > li {
-  --islands-group-order: calc((${-3 * (groups.length + 1) - 1} + ${offsets.join(' + ')}) * var(--islands-stride, 1));
-  --islands-inflight-base: calc(-3000 + (${-3 * (groups.length + 1) - 4}) * var(--islands-stride, 1));
+  --islands-group-order: calc((${-3 * (unique.size + 1) - 1} + ${offsets.join(' + ')}) * var(--islands-stride, 1));
+  ${base}
 }
 ` : inflight ? `
 ${list} > li {
-  --islands-inflight-base: calc(-3000 + -7 * var(--islands-stride, 1));
+  ${base}
 }
 ` : ''
   const fallback = masked.length ? `
@@ -194,8 +195,9 @@ ${list} > li > :is(${masked.join(',')}):not(:has(${check})) > span:last-child::b
     ...(quietID ? [quietID] : []),
     ...(inFlightID ? [inFlightID] : []),
   ])]
+  // Without a Review band, every owner group counts whatever its state.
   const unmanaged = 'button[data-sidebar-row^="group:active:"]' +
-    excludedIds.map(id => ':not([data-sidebar-row="group:active:' + id + '"])').join('')
+    (inflight ? [quietID, inFlightID].filter(Boolean) : excludedIds).map(id => ':not([data-sidebar-row="group:active:' + id + '"])').join('')
   if (inflight) {
     remaining.push(`:has(> li > ${unmanaged})`)
   } else {
@@ -345,6 +347,21 @@ ${first.join(',\n')} {
 
 // Only condense this machine. Remote names, cross-repository labels,
 // touch screens and the full environment item on focus remain available.
+// Other holds projects without a known owner. Draw it like T3's gray owner
+// groups. Its stored icon stays unchanged, so linked Macs still agree on it.
+function neutralCSS(ids) {
+  if (!ids.length) return ''
+  if (!ids.every((id) => groupID.test(id))) throw Error('Invalid owner group')
+  const refs = (attr) =>
+    ':is(' + ids.map((id) => `[${attr}="group:active:${id}"]`).join(',') + ')'
+  return `
+[data-slot="sidebar"] li:has(> button${refs('data-sidebar-row')}, > ${refs('data-sidebar-parent')}) {
+  &::before { background-color: rgb(106 114 130 / 8%); }
+  :root.dark &::before { background-color: rgb(153 161 175 / 10%); }
+  > button > span > svg.lucide-folder { color: var(--sidebar-muted-foreground, var(--muted-foreground)); }
+}`
+}
+
 function compactCSS(env) {
   if (!groupID.test(env)) return ''
   return `
@@ -425,8 +442,8 @@ function compactCSS(env) {
 // on the selected palette. Public builds never contain private IDs or marks.
 const begin = '/* Islands managed owners */'
 const end = '/* End Islands managed owners */'
-const logoWrap = '\n@media (forced-colors: none) {'
-const logoClose = '\n}\n'
+const logoWrap = '@media (forced-colors:none){'
+const logoClose = '}'
 const logoOverhead = logoWrap.length + logoClose.length
 const markPattern = /^iVBORw0KGgo[A-Za-z0-9+/]{1,8000}={0,2}$/
 
@@ -438,7 +455,7 @@ export function ownerStyleShared(
   attention,
   quietID = groups[env + '/quiet']?.id,
   reviewOwners = {},
-  { mode = 'bands', inFlightID = groups[env + '/in-flight']?.id } = {},
+  { mode = 'bands', inFlightID = groups[env + '/in-flight']?.id, pack = compactRules } = {},
 ) {
   mode = normalizeSidebarMode(mode)
   const envPrefix = env + '/'
@@ -452,8 +469,11 @@ export function ownerStyleShared(
     if (twin) ids.push(twin)
   }
   const reviewIDs = new Set(Object.values(reviewOwners))
+  const other = groups[env + '/other']?.id
   const tail =
-    attentionCSS(env, ids, attention, mode, inFlightID) + compactCSS(env)
+    attentionCSS(env, ids, attention, mode, inFlightID) +
+    neutralCSS([other, reviewOwners[other]].filter(Boolean)) +
+    compactCSS(env)
   const logos = []
   // Small local PNGs are generated from the host's cached account images.
   for (const [key, group] of owners) {
@@ -463,12 +483,12 @@ export function ownerStyleShared(
     const toggle = id => 'button[data-sidebar-row="group:active:' + id + '"]'
     const twin = reviewOwners[group.id]
     const selector = twin ? ':is(' + toggle(group.id) + ',' + toggle(twin) + ')' : toggle(group.id)
-    logos.push(`
+    logos.push(compactRules(`
 [data-slot="sidebar"] ${selector}[aria-expanded] > span:has(> svg.lucide-${icon}) {
-  background: url("data:image/png;base64,${data}") center / contain no-repeat;
+  background: url("data:image/png;base64,${stripPNG(data)}") center / contain no-repeat;
   border-radius: .22rem;
   > svg.lucide-${icon} { opacity: 0; }
-}`)
+}`))
   }
   const compactCache = new Map()
   function compactedReview(repoGroups) {
@@ -480,7 +500,7 @@ export function ownerStyleShared(
           mode,
           inFlightID,
         }) + tail
-      packed = compactRules(review)
+      packed = pack(review)
       compactCache.set(key, packed)
     }
     return packed
@@ -548,14 +568,4 @@ export function ownerStyles(css, env, groups, marks = {}, unreadGroups = [], att
 export function markOwners(css, current) {
   if (!css.includes(current)) throw Error('Unexpected Review styles')
   return css.replace(current, () => begin + current + end)
-}
-
-// Only compact generated rules inside private blocks. Quoted strings (SVG,
-// labels, attribute selectors) and descendant/combinator spaces are significant.
-export function compactRules(css) {
-  return css.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\*[\s\S]*?\*\/|\s*[{};,>]\s*|\s+/g, token => {
-    if (token.startsWith('"') || token.startsWith("'")) return token
-    if (token.startsWith('/*')) return ' '
-    return token.trim() || ' '
-  }).trim()
 }

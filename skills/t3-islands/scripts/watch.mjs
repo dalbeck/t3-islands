@@ -42,6 +42,7 @@ import {
   attentionSignals,
 } from './families.mjs'
 import { publishCaptains } from './captains.mjs'
+import { sharedSuffixes } from './compact.mjs'
 import {
   activeLayoutGroups,
   reviewOwners,
@@ -508,6 +509,7 @@ function listen(ws, lookup, origin) {
       delete signals.summary
       delete signals.rails
       delete signals.approvalIds
+      delete signals.sharedSuffixes
       signals.mode = sidebarMode
       signals.attention = attentionSignals(
         env,
@@ -570,6 +572,13 @@ function listen(ws, lookup, origin) {
         sidebarMode === 'inflight' ? IN_FLIGHT_GROUP.id : undefined,
         now,
       )
+      // Short row selectors must stay unique among all rows, including those
+      // that no generated rule mentions.
+      const shared = sharedSuffixes([
+        ...[...threads.keys()].map((id) => env + ':' + id),
+        ...linkedRows.map((r) => r.environmentId + ':' + r.threadId),
+      ])
+      if (shared.length) signals.sharedSuffixes = shared
     }
     const nextFamiliesJson = JSON.stringify(next)
     const nextSidebarJson = JSON.stringify(signals)

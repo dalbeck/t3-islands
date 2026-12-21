@@ -1,4 +1,5 @@
 import { captainThemeCompiler } from '../skills/t3-islands/scripts/captains.mjs'
+import { compactRules } from '../skills/t3-islands/scripts/compact.mjs'
 import { reviewCSS, markOwners, normalizeSidebarMode } from './review.mjs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -154,6 +155,18 @@ function assemble(name, dark, light, preset, groups) {
   }
 }
 
+// Nobody edits a private build by hand. Drop the comments and spacing of the
+// portable rules there, and mark the block that the helper keeps up to date.
+export function privateCSS(css) {
+  const review = reviewCSS()
+  const at = css.indexOf(review)
+  if (at < 0) throw Error('Unexpected Review styles')
+  return markOwners(
+    compactRules(css.slice(0, at)) + review + compactRules(css.slice(at + review.length)),
+    review,
+  )
+}
+
 export function buildPresets(groups = []) {
   return Object.entries(presets).map(([preset, {label, dark, light}]) => [
     'islands-' + preset, assemble('Islands · ' + label, dark, light, preset, groups),
@@ -202,13 +215,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     ['islands-tinted', buildTheme(true)],
     ...buildPresets(),
   ]
-  const review = reviewCSS()
   const applyCaptains = local
     ? captainThemeCompiler(env, roles?.families, sidebar, { groups, marks })
     : null
   for (const [id, theme] of themes) {
     if (applyCaptains) {
-      theme.css = applyCaptains(markOwners(theme.css, review))
+      theme.css = applyCaptains(privateCSS(theme.css))
     }
     if (theme.css.length > 100000) throw Error('Theme CSS exceeds the T3 limit')
     writeFileSync(join(out, id + '.json'), JSON.stringify(theme, null, 2) + '\n')

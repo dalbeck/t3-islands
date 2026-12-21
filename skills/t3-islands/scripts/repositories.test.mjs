@@ -269,16 +269,16 @@ test('collapsed totals coexist with the Review dot and count each family member 
   const render = (s) =>
     withCaptains(s, env, [], { repos, review: [group] }, { groups })
   const styled = render(base)
-  assert.match(styled, /span:last-child::before\{content: ""/)
+  assert.match(styled, /span:last-child::before\{content:""/)
   assert.match(
     styled,
     /\[aria-expanded="false"\]\{&\[data-sidebar-row="group:active:/,
   )
-  assert.match(styled, /--owner-count: "◌ 1 ● 2";\s*--activity-space: 3\.72rem/)
-  assert.match(styled, /--review-space: \.88rem/)
+  assert.match(styled, /--owner-count:"◌ 1 ● 2";--activity-space:3\.72rem/)
+  assert.match(styled, /--review-space:\.88rem/)
   assert.match(
     styled,
-    /span:last-child::after\{content: var\(--owner-count,none\)/,
+    /span:last-child::after\{content:var\(--owner-count,none\)/,
   )
   assert.equal(render(styled), styled)
   assert.equal(
@@ -348,7 +348,7 @@ test('tight budgets retain existing headings before optional counts and keep own
   const render = (s, repos) => withCaptains(s, env, [], { repos })
   const base = 'x'.repeat(99990 - render('', legacy).length)
   assert.equal(render(base, repos), render(base, legacy))
-  repos.blocks[0].items[0].singles = Array.from({ length: 600 }, (_, i) =>
+  repos.blocks[0].items[0].singles = Array.from({ length: 2500 }, (_, i) =>
     id(20 + i),
   )
   const fallback = render('base', repos)
@@ -364,13 +364,12 @@ test('multi-row boundaries keep :nth-child(1 of ...) with thread-ID filters befo
     [id(9), { project: 'q' }],
     [id(10), { project: 'q' }],
   ])
-  const first = css.match(/li:nth-child\(1 of ([^)]+\)[^)]*)\)/g) || []
-  const last = css.match(/li:nth-last-child\(1 of ([^)]+\)[^)]*)\)/g) || []
-  assert.equal(first.length, 2)
-  assert.equal(last.length, 1)
-  for (const selector of [...first, ...last]) {
-    assert.ok(selector.indexOf(':is(') < selector.indexOf(':has('))
-  }
+  // `&` is the thread list rule around the edges, so IDs are matched first.
+  const sets = css.match(/> li:is\([^)]+\) \{ --repo-slot: \d; &:has\([^)]+\) \{.*/g)
+  assert.equal(sets.length, 2)
+  assert.equal(css.match(/&:nth-child\(1 of &\) \{ --repo-heading:/g).length, 2)
+  assert.equal(css.match(/&:nth-last-child\(1 of &\) \{ --repo-end:/g).length, 1)
+  assert.match(sets[1], /&:nth-last-child\(1 of &\) \{ --repo-end:/)
   assert.equal(css.match(/span\.start-3\[aria-hidden="true"\]/g).length, 1)
 })
 
@@ -457,10 +456,10 @@ test('environment filters keep shared headings and scope activity to the local f
   const filters = css.split('\n').filter(line => line.includes('&:not(:has(> li[data-sidebar-section="active"]'))
   assert.equal(filters.length, 2)
   assert.ok(filters[0].includes(linked.environmentId + ':' + captain))
-  assert.ok(filters[0].includes('of li[data-sidebar-section="active"][data-thread-item="' + env + ':' + captain))
+  assert.ok(filters[0].includes('> li[data-sidebar-section="active"][data-thread-item="' + env + ':' + captain))
   assert.match(filters[0], /--repo-count: " · 2 ◌ 1"/)
   assert.ok(filters[1].includes(env + ':' + child))
-  assert.ok(filters[1].includes('of li[data-sidebar-section="active"][data-thread-item="' + linked.environmentId + ':' + captain))
+  assert.ok(filters[1].includes('> li[data-sidebar-section="active"][data-thread-item="' + linked.environmentId + ':' + captain))
   assert.match(filters[1], /--repo-count: " · 1"/)
   assert.match(css, /--repo-count: " · 3 ◌ 1"/)
 })

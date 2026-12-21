@@ -69,6 +69,8 @@ Based on the theme guide in T3 Code Nightly 0.1.18-nightly.20261221.6587.
 - Theme color roles are not CSS variables. For example, the `accentSurface` role reaches CSS as `--accent`. An unknown variable makes the whole declaration transparent, so confirm each new one in the installed stylesheet before adding it to the list in `src/surfaces.test.mjs`.
 - Select, combobox and autocomplete popups paint a wrapper around their named slot. Check the highlighted row, border and corners in a project menu with the environment filter open.
 - Standalone sections in the thread details card are direct `section` children of `[data-thread-details-block]`. Workspace and Git rows are grouped inside a shared section and stay flat. Check the blocks on Islands Tinted, where the card and the inset color match.
+- Each open thread and Captain family adds private CSS. Put declarations that several rows share in one rule, and list each thread once by nesting under its rule with `&`. The size budgets in `compact.test.mjs` cover 37 threads and each extra Captain with five children.
+- A rule such as `ul:has(…) > li` makes Chromium restyle the whole sidebar list whenever a row changes. Prefer `li:has(…)`, unless the rule depends on another row.
 - Preserve the user's thread layout. Avoid fixed panel dimensions or rules that interfere with scrolling, resizing or keyboard focus.
 - Check the current theme guide before publishing changes. After app upgrades, compare both modes with these comps, including selected rows, narrow views, terminal resizing and open menus. Check that the base colors still work with the optional CSS disabled.
 - Record the previous theme selection before changing environments. Restore the stock theme with the Appearance picker.

@@ -27,8 +27,10 @@ import {
   inFlightCoreCSS,
   inFlightDetailCSS,
   inFlightPlan,
+  inFlightRowCSS,
   orphanTracker,
 } from './in-flight.mjs'
+import { rowDetails } from './indicators.mjs'
 import { hasPendingRestore } from './launch-agent.mjs'
 import { quietChanges } from './quiet.mjs'
 import { inlineCSS, repositories, validInlineLabel } from './repositories.mjs'
@@ -1202,7 +1204,35 @@ test('Contiguous In Flight layout, qualified owner/repo inline labels, ownerFami
   )
   const byId = new Map(repos.inline.map((x) => [x.id, x.repo]))
   assert.equal(byId.get(cap.id), 'ExampleTeam/media-library')
-  assert.equal(byId.get(kid.id), 'ExampleTeam/media-library')
+  // The child shares its Captain's project, so it repeats neither name.
+  assert.deepEqual(
+    repos.inline.find((x) => x.id === kid.id),
+    { id: kid.id, group: IN_FLIGHT_GROUP.id, repeat: true },
+  )
+  const crossRepo = repositories(
+    env,
+    resolved.layoutGroups,
+    new Map(threads).set(kid.id, { ...kid, project: 'p2' }),
+    projects,
+    families,
+    {},
+    undefined,
+    linked,
+    'inflight',
+    IN_FLIGHT_GROUP.id,
+  )
+  assert.equal(
+    crossRepo.inline.find((x) => x.id === kid.id).repo,
+    'demo-team/media-library',
+  )
+  // Its name keeps the space before its details. Other rows are unaffected.
+  const shrink = inlineCSS(crossRepo.inline, (id) => `[data-id="${id}"]`, {
+    test: () => true,
+  })
+    .split('\n')
+    .filter((line) => line.includes('flex-shrink: 99'))
+  assert.equal(shrink.length, 1)
+  assert.ok(shrink[0].includes(kid.id) && !shrink[0].includes(cap.id))
   assert.equal(byId.get(other.id), 'demo-team/media-library')
   assert.equal(repos.totals[IN_FLIGHT_GROUP.id].attention, 1)
   assert.equal(repos.totals[IN_FLIGHT_GROUP.id].running, 2)
@@ -1226,7 +1256,7 @@ test('Contiguous In Flight layout, qualified owner/repo inline labels, ownerFami
   assert.match(
     detail,
     new RegExp(
-      `li\\[data-thread-item="${env}:${cap.id}"\\]\\[data-sidebar-section="active"\\]:has\\(\\[data-sidebar-parent="group:active:${IN_FLIGHT_GROUP.id}"\\]\\) \\{ --inflight-slot: 1; \\}`,
+      `li\\[data-sidebar-section="active"\\]:has\\(\\[data-sidebar-parent="group:active:${IN_FLIGHT_GROUP.id}"\\]\\) \\{\\s*&\\[data-thread-item="${env}:${cap.id}"\\] \\{ --inflight-slot: 1; \\}`,
     ),
   )
   assert.ok(detail.includes('--islands-family-rail: visible'))
@@ -1242,7 +1272,7 @@ test('Contiguous In Flight layout, qualified owner/repo inline labels, ownerFami
     ...layout,
     families: [{ parent: cap.id, children: [kid.id, other.id] }],
   })
-  const lastBranch = `li[data-thread-item="${env}:${other.id}"][data-sidebar-section="active"]:has([data-sidebar-parent="group:active:${IN_FLIGHT_GROUP.id}"]) > span.start-3[aria-hidden="true"]`
+  const lastBranch = `&[data-thread-item="${env}:${other.id}"] {\n  > span.start-3[aria-hidden="true"]`
   const [branches, elbow] = tree.split(lastBranch)
   assert.match(branches, /&::after \{[^}]*inset-inline-start: 1px;/)
   assert.doesNotMatch(branches, /border-inline-start:|border-end-start-radius:/)
@@ -1294,7 +1324,7 @@ test('Contiguous In Flight layout, qualified owner/repo inline labels, ownerFami
   )
   assert.ok(!compiled.includes('--branch-slot'))
   assert.doesNotMatch(compiled, /--islands-rail\b|inset\s+2\.5px\s+0\s+0/)
-  assert.ok(compiled.includes('background-image: linear-gradient('))
+  assert.ok(compiled.includes('background-image:linear-gradient('))
   assert.ok(
     compiled.includes(
       `button[data-sidebar-row="group:active:${IN_FLIGHT_GROUP.id}"])::after`,
@@ -1512,4 +1542,71 @@ test('settlement restores the recorded group without touching unrelated history'
   ])
   assert.equal(records[uuid(5)], undefined)
   assert.ok(records[uuid(1)].placed)
+})
+
+test('awaited background work stays In Flight, but plain commands and watches do not', () => {
+  const row = (tasks, over = {}) =>
+    threadFor({
+      id: uuid(1),
+      projectId: 'p1',
+      createdAt: new Date(2000).toISOString(),
+      status: 'completed',
+      latestRunCompletedAt: '2026-10-01',
+      lastVisitedAt: '2026-10-02',
+      pendingBackgroundTasks: tasks,
+      group: ownerA,
+      ...over,
+    })
+  for (const task of [
+    { kind: 'monitor', awaited: true },
+    { kind: 'subagent' },
+    { kind: 'background_task' },
+  ]) {
+    assert.equal(activeInFlight(row([task])), true)
+    assert.equal(row([task]).busy, false)
+  }
+  for (const kind of ['command', 'monitor'])
+    assert.equal(activeInFlight(row([{ kind }])), false)
+  assert.equal(activeInFlight(row(undefined)), false)
+  assert.equal(
+    activeInFlight(
+      row([{ kind: 'subagent' }], {
+        status: 'failed',
+        latestRunStopRequested: true,
+      }),
+    ),
+    false,
+  )
+  // Held rows count as running, not as something to review.
+  const held = row([{ kind: 'monitor', awaited: true }], {
+    lastVisitedAt: '2026-09-30',
+  })
+  const now = Date.parse('2026-10-03')
+  assert.equal(rowDetails(new Map([[held.id, held]]), {}, undefined, now)[held.id], undefined)
+  const { totals } = repositories(
+    env,
+    { [env + '/github.com/ExampleTeam']: ownerA },
+    new Map([[held.id, held]]),
+    projects,
+    [],
+    {},
+    undefined,
+    [],
+    'inflight',
+    IN_FLIGHT_GROUP.id,
+  )
+  assert.deepEqual(totals[ownerA.id], { running: 1 })
+})
+
+test('In Flight wraps titles, keeps running work bright and follows the palette accent', () => {
+  const css = inFlightRowCSS(IN_FLIGHT_GROUP.id)
+  assert.match(css, /color-mix\(in srgb, var\(--ring\)/)
+  assert.match(
+    css,
+    /&\.opacity-70 \{\s+opacity: 1;\s+span\.text-sm\.truncate \{ color: var\(--sidebar-foreground\); \}/,
+  )
+  assert.match(css, /-webkit-line-clamp: 2;/)
+  // Only the In Flight group may change.
+  for (const rule of css.match(/^\[data-slot[^{]*/gm))
+    assert.ok(rule.includes('group:active:' + IN_FLIGHT_GROUP.id))
 })

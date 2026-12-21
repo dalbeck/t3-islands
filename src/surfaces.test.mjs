@@ -23,19 +23,19 @@ test('desktop surfaces keep native sizing, hit targets, contrast and scrolling',
 test('keyboard cues follow the active command and focused preference or terminal', () => {
   const enabled = ':not([data-disabled],[aria-disabled="true"])'
   assert.ok(packed.includes('[data-command-palette]{'))
-  assert.ok(packed.includes('[data-slot="command-item"][data-active="true"]' + enabled + '{box-shadow: inset 0 0 0 1px var(--ring)'))
+  assert.ok(packed.includes('[data-slot="command-item"][data-active="true"]' + enabled + '{box-shadow:inset 0 0 0 1px var(--ring)'))
   assert.ok(packed.includes('[data-settings-page-scroll] [data-slot="settings-row"]:not([aria-disabled="true"])'))
-  assert.ok(packed.includes('&:has(:focus-visible){box-shadow: inset 0 0 0 1px var(--ring)'))
-  assert.ok(packed.includes('@media (hover: hover){&:not(:focus-within):has('))
+  assert.ok(packed.includes('&:has(:focus-visible){box-shadow:inset 0 0 0 1px var(--ring)'))
+  assert.ok(packed.includes('@media (hover:hover){&:not(:focus-within):has('))
   assert.ok(packed.includes(':hover:not(:disabled,[data-disabled],[aria-disabled="true"])'))
   assert.ok(packed.includes('[data-thread-terminal-drawer]{:has(>button[aria-pressed="true"])'))
-  assert.match(packed, /button\[aria-pressed\]:focus-visible\{[^}]*outline-color: var\(--ring\)/)
+  assert.match(packed, /button\[aria-pressed\]:focus-visible\{[^}]*outline-color:var\(--ring\)/)
 })
 
 test('native and overlay scrollbars share thumb colors without changing the track', () => {
   assert.match(packed, /\[data-settings-page-scroll\],\.messages-timeline-scroll,\[data-slot="scroll-area-scrollbar"\] \[data-slot="scroll-area-thumb"\]\{/)
-  assert.match(packed, /--app-scrollbar-thumb: color-mix\([^;]+--muted-foreground/)
-  assert.ok(packed.includes('--app-scrollbar-thumb-hover: var(--muted-foreground)'))
+  assert.match(packed, /--app-scrollbar-thumb:color-mix\([^;]+--muted-foreground/)
+  assert.ok(packed.includes('--app-scrollbar-thumb-hover:var(--muted-foreground)'))
 })
 
 test('panel content stays rounded while other documents are kept mounted behind it', () => {
@@ -56,7 +56,7 @@ test('popup styles reach the painted element and skip the transparent details wr
     '[data-slot="autocomplete-positioner"]>span',
     '[data-slot="toast-viewport"]>[data-position]',
   ]
-  const lift = all.match(/([^{}]*)\{border-color: var\(--islands-edge\);box-shadow: 0 6px 18px/)[1]
+  const lift = all.match(/([^{}]*)\{border-color:var\(--islands-edge\);box-shadow:0 6px 18px/)[1]
   for (const selector of painted) {
     assert.ok(packed.includes(selector), selector)
     assert.ok(lift.includes(selector), selector)
@@ -98,9 +98,9 @@ test('every variable without a fallback is defined by the theme or by T3', () =>
 
 test('details sections are inset blocks that stay visible on every palette', () => {
   const all = compactRules(css)
-  assert.ok(all.includes('[data-thread-details-block]>section{margin-inline: .375rem;'))
+  assert.ok(all.includes('[data-thread-details-block]>section{margin-inline:.375rem;'))
   // A block replaces the divider. Flat workspace and Git rows keep theirs.
-  assert.ok(all.includes('[data-thread-details-unit]:has([data-thread-details-block]>section){border-block-start-width: 0;padding-block-end: .375rem;'))
+  assert.ok(all.includes('[data-thread-details-unit]:has([data-thread-details-block]>section){border-block-start-width:0;padding-block-end:.375rem'))
   const dir = new URL('../themes/', import.meta.url)
   for (const file of readdirSync(dir)) {
     const theme = JSON.parse(readFileSync(new URL(file, dir), 'utf8'))

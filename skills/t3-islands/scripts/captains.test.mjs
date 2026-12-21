@@ -37,7 +37,7 @@ test('each Captain starts a fresh rail below its shield, even on a native last r
   assert.ok(marker.includes('> span.inset-y-0, > span:last-child { opacity: 0; }'))
   assert.match(marker, /&::before \{[^}]*inset-block: calc\(1\.625rem \+ 1px\) 0;/)
   assert.match(marker, /&::after \{[^}]*mask: var\(--captain-mask\)/)
-  assert.match(css, /li:nth-last-child\(1 of [^{}]+span\.start-3[^{}]+::before \{\s*content: none !important;/)
+  assert.match(css, /&:nth-last-child\(1 of &\) > span\.start-3[^{}]+::before \{\s*content: none !important;/)
   assert.doesNotMatch(css, /span\.start-3\[aria-hidden="true"\]::after/)
 })
 test('Captain hint targets the shield and leaves the stem and hint non-interactive', () => {

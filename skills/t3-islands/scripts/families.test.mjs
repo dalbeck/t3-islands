@@ -211,10 +211,12 @@ test('only siblings in one active group get a shared branch', () => {
 test('one rail follows the shield and turns into the final visible child', () => {
   const sibling = 'mcp:launch:' + 'a'.repeat(64)
   const css = familyCSS(env, [{ group, parent, children: [child, sibling] }])
-  const last = css.split('> li:nth-last-child(1 of ')[1].split('\n  }')[0]
-  assert.ok(last.includes(env + ':' + child))
-  assert.ok(last.includes(env + ':' + sibling))
-  assert.ok(last.includes('data-sidebar-parent="group:active:' + group))
+  const [children, last] = css.split('&:nth-last-child(1 of &)')
+  // `&` is the rule for all children of this family inside the group.
+  const rows = children.slice(children.lastIndexOf('\n  > li['))
+  assert.ok(rows.includes(env + ':' + child))
+  assert.ok(rows.includes(env + ':' + sibling))
+  assert.ok(rows.includes('data-sidebar-parent="group:active:' + group))
   assert.ok(css.includes('inset-inline-start: .75rem;'))
   assert.ok(css.includes('inline-size: 2.125rem;'))
   assert.ok(css.includes('> span.inset-y-0 { opacity: 0; }'))
@@ -266,7 +268,7 @@ test('only the visible Captain and child opt in to a connecting rail', () => {
   const base = ownerStyles(markOwners(reviewCSS(), reviewCSS()), env, {
     [env + '/owner']: { id: group },
   })
-  assert.ok(base.includes('visibility: var(--islands-family-rail,hidden)'))
+  assert.ok(base.includes('visibility:var(--islands-family-rail,hidden)'))
   assert.ok(base.includes('>span.start-3[aria-hidden="true"]'))
   const css = withCaptains(base, env, [{ group, parent, children: [child] }])
   assert.equal(css.match(/--islands-family-rail: visible;/g).length, 2)

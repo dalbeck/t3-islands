@@ -35,7 +35,8 @@ function activity(t, mode = 'bands', now = Date.now()) {
   )
     return 'attention'
   if (t.request || t.attention) return
-  if (mode !== 'bands' ? t.busy : t.status === 'running') return 'running'
+  if (mode !== 'bands' ? t.busy || t.held : t.status === 'running')
+    return 'running'
   if (t.unread) return 'unread'
 }
 
@@ -69,7 +70,9 @@ export function repositories(
   const totals = new Map(),
     away = new Map()
   const parents = new Map(families.map((f) => [f.parent, f.children]))
-  const children = new Set(families.flatMap((f) => f.children))
+  const captains = new Map(
+    families.flatMap((f) => f.children.map((c) => [c, f.parent])),
+  )
   const name = (t) => projects.get(t?.project)?.repository
   const owners = new Map(),
     inline = [],
@@ -127,16 +130,21 @@ export function repositories(
     if (inFlightGroupId && group === inFlightGroupId) {
       if (repo) {
         const proj = projects.get(t.project)
+        const captain = threads.get(captains.get(t.id))
         inFlightInline.push({
           id: t.id,
           repo,
           owner: proj?.owner,
           duplicate: !!proj?.namedAfterRepo,
+          // The project icon and the Captain above already name it.
+          repeat:
+            captain?.project === t.project && captain.group?.id === group,
+          child: !!captain,
         })
       }
       continue
     }
-    if (!managed.has(group) || children.has(t.id)) continue
+    if (!managed.has(group) || captains.has(t.id)) continue
     const nested = parents.get(t.id)
     let label = repo
     let attention = !!t.attention
@@ -214,6 +222,10 @@ export function repositories(
       set.add(item.owner.toLowerCase())
     }
     for (const item of inFlightInline) {
+      if (item.repeat) {
+        inline.push({ id: item.id, group: inFlightGroupId, repeat: true })
+        continue
+      }
       const collides =
         (repoOwners.get(item.repo)?.size || 0) > 1 && validSegment(item.owner)
       inline.push({
@@ -221,6 +233,7 @@ export function repositories(
         repo: collides ? item.owner + '/' + item.repo : item.repo,
         group: inFlightGroupId,
         duplicate: collides ? false : item.duplicate,
+        ...(item.child && { child: true }),
       })
     }
   }
@@ -352,19 +365,28 @@ function matchMember(member, selector) {
     : member.slice(0, has) + selector + member.slice(has)
 }
 
-export function minReposLength(env, repos, groupID, threadID, mode = 'bands') {
+// A lower bound that also validates every value. `shortRef` is the size of a
+// shortened thread selector, when the caller is going to shorten them.
+export function minReposLength(
+  env,
+  repos,
+  groupID,
+  threadID,
+  mode = 'bands',
+  shortRef = Infinity,
+) {
   let bytes = 0
   if (!groupID.test(env)) throw Error('Invalid family scope')
   const envLen = env.length
   const refLen = (key) => {
     if (typeof key === 'string') {
       if (!threadID.test(key)) throw Error('Invalid family member')
-      return 21 + envLen + key.length
+      return Math.min(shortRef, 21 + envLen + key.length)
     }
     const { environmentId, threadId: id } = key
     if (!groupID.test(environmentId) || !threadID.test(id))
       throw Error('Invalid family member')
-    return 21 + environmentId.length + id.length
+    return Math.min(shortRef, 21 + environmentId.length + id.length)
   }
   const blocks = repos?.blocks ?? []
   for (let b = 0; b < blocks.length; b++) {
@@ -372,45 +394,22 @@ export function minReposLength(env, repos, groupID, threadID, mode = 'bands') {
   }
   const inline = repos?.inline ?? []
   for (let i = 0; i < inline.length; i++) {
-    const { id, repo, group } = inline[i]
-    validInlineLabel(repo)
+    const { id, repo, group, repeat } = inline[i]
+    if (!repeat) validInlineLabel(repo)
     if (group && !groupID.test(group)) throw Error('Invalid repository scope')
     bytes += refLen(id)
   }
   for (let b = 0; b < blocks.length; b++) {
     const items = blocks[b].items
-    const lastItem = items.length - 1
     for (let index = 0; index < items.length; index++) {
       const item = items[index]
       validLabel(item.label)
       summary(item.activity, mode)
-      const fams = item.families
-      const singles = item.singles
-      const setCount = fams.length * 2 + (singles.length ? 1 : 0)
-      let s = 0
-      for (let f = 0; f < fams.length; f++) {
-        const [parent, children] = fams[f]
-        // parent set has length 1 -> always mult 1
+      for (const [parent, children] of item.families) {
         bytes += refLen(parent)
-        s++
-        const head = s === 0
-        const last = index === lastItem && s === setCount - 1
-        const mult =
-          children.length === 1 && (head || last)
-            ? 1
-            : 1 + (head ? 1 : 0) + (last ? 1 : 0)
-        for (let c = 0; c < children.length; c++) bytes += refLen(children[c]) * mult
-        s++
+        for (const child of children) bytes += refLen(child)
       }
-      if (singles.length) {
-        const head = s === 0
-        const last = index === lastItem && s === setCount - 1
-        const mult =
-          singles.length === 1 && (head || last)
-            ? 1
-            : 1 + (head ? 1 : 0) + (last ? 1 : 0)
-        for (let j = 0; j < singles.length; j++) bytes += refLen(singles[j]) * mult
-      }
+      for (const single of item.singles) bytes += refLen(single)
     }
   }
   return bytes
@@ -418,9 +417,13 @@ export function minReposLength(env, repos, groupID, threadID, mode = 'bands') {
 
 // Adjacent singles share an order so T3 keeps control of their relative
 // order. Select the first rendered one, independent of the shell feed order.
+// `members` nest inside the rule for a member of this group and `rows` inside
+// the rule for the group itself. Either way each thread is listed once.
 export function blockCSS(items, ref, member, mode = 'bands') {
   let slot = 1
-  const rules = []
+  const members = []
+  const rows = []
+  const inGroup = '&' + member.slice(member.indexOf(':has('))
   for (const [index, item] of items.entries()) {
     const sets = item.families.flatMap(([parent, children]) => [
       [parent],
@@ -433,7 +436,6 @@ export function blockCSS(items, ref, member, mode = 'bands') {
       // T3 rounds the native last row. Review can move it into the middle.
       const last = index === items.length - 1 && i === sets.length - 1
       const head = i === 0
-      const matched = head || last ? matchMember(member, selector) : ''
       let heading = ''
       if (head) {
         const previous = items[index - 1]
@@ -441,7 +443,7 @@ export function blockCSS(items, ref, member, mode = 'bands') {
           previous &&
           ((previous.review && !item.review) ||
             (previous.attention && !item.attention))
-        const rows = sets.flat()
+        const all = sets.flat()
         const text = summary(item.activity, mode)
         const suffix = text ? ' ' + text : ''
         // Preserve Nightly’s native 1px background overlap even at a new
@@ -449,46 +451,42 @@ export function blockCSS(items, ref, member, mode = 'bands') {
         const title = (count, suffix) =>
           `--repo-heading: ${validLabel(item.label)}; --repo-count: " · ${count}${suffix}"; --repo-width: ${item.label.length + 3 + String(count).length + suffix.length}ch; --repo-gap: ${divider ? '.75rem' : index ? '.5rem' : '0px'};` +
           (divider ? ' --repo-divider: 1px;' : '')
-        heading = title(rows.length, suffix)
+        heading = title(all.length, suffix)
 
         // Environment filtering removes rows on the client without changing
         // the shell snapshot. A hidden local Captain cannot host the heading.
         // When only one environment remains, use its first visible sort set.
         const source = (id) => typeof id === 'string' ? null : id.environmentId
-        const sources = new Set(rows.map(source))
+        const sources = new Set(all.map(source))
         if (sources.size > 1) {
           for (const env of sources) {
             const here = (id) => source(id) === env
-            const absent = rows.filter((id) => !here(id))
+            const absent = all.filter((id) => !here(id))
             const first = sets.find((set) => set.some(here)).filter(here)
             const target = matchMember(member, joinRefs(first.map(ref)))
             const hidden = joinRefs(absent.map(ref))
-            const label = title(rows.length - absent.length, env ? '' : suffix)
-            rules.push(
-              `&:not(:has(> li[data-sidebar-section="active"]${hidden})) > li:nth-child(1 of ${target}) { ${label} }`,
+            const label = title(all.length - absent.length, env ? '' : suffix)
+            rows.push(
+              `&:not(:has(> li[data-sidebar-section="active"]${hidden})) > ${target} { &:nth-child(1 of &) { ${label} } }`,
             )
           }
         }
       }
+      const place = `--repo-slot: ${current};`
+      const end = last ? '--repo-end: var(--radius-md, .375rem);' : ''
       if (ids.length === 1 && (head || last)) {
-        const parts = [`--repo-slot: ${current};`]
-        if (last) parts.push('--repo-end: var(--radius-md, .375rem);')
-        if (heading) parts.push(heading)
-        rules.push(`> ${matched} { ${parts.join(' ')} }`)
+        members.push(`&${selector} { ${place} ${end} ${heading} }`)
         continue
       }
-      rules.push(`> li${selector} { --repo-slot: ${current}; }`)
-      if (last) {
-        rules.push(
-          `> li:nth-last-child(1 of ${matched}) { --repo-end: var(--radius-md, .375rem); }`,
-        )
-      }
-      if (heading) {
-        rules.push(`> li:nth-child(1 of ${matched}) { ${heading} }`)
-      }
+      const edges =
+        (end && ` &:nth-last-child(1 of &) { ${end} }`) +
+        (heading && ` &:nth-child(1 of &) { ${heading} }`)
+      rows.push(
+        `> li${selector} { ${place} ${edges && `${inGroup} {${edges} }`} }`,
+      )
     }
   }
-  return rules.join('\n  ')
+  return { members: members.join('\n    '), rows: rows.join('\n  ') }
 }
 
 const code = encodeURIComponent(
@@ -520,8 +518,9 @@ export const headingCSS = `
     background: url("data:image/svg+xml,${code}") left center / 1rem 1rem no-repeat, linear-gradient(var(--sidebar-border, var(--border)) 0 0) right center / max(0px, 100% - var(--repo-width) - 2rem) 1px no-repeat;
   }`
 
-export function inlineCSS(inline, ref, groupID) {
-  if (!inline?.length) return ''
+export function inlineCSS(entries, ref, groupID) {
+  if (!entries?.length) return ''
+  const inline = entries.filter((e) => !e.repeat)
   const machine = 'span.flex.items-center.text-secondary-label.text-xs'
   const text = 'span.min-w-0.truncate:last-child'
   const byScope = new Map()
@@ -553,6 +552,25 @@ export function inlineCSS(inline, ref, groupID) {
       `li[data-sidebar-section="${section}"]${joinRefs(refs)} ${row}`,
   )
   const rules = []
+  // A child in its Captain's project keeps only its details. The machine
+  // name returns when the pointer is over them.
+  const repeats = new Map()
+  for (const { id, group, repeat } of entries) {
+    if (!repeat) continue
+    if (!groupID.test(group)) throw Error('Invalid repository scope')
+    if (!repeats.has(group)) repeats.set(group, [])
+    repeats.get(group).push(ref(id))
+  }
+  for (const [group, refs] of repeats)
+    rules.push(
+      `li[data-sidebar-section="active"]${joinRefs(refs)} [data-sidebar-parent="group:active:${group}"] {
+      --islands-machine-width: 100%;
+      &:has(${machine} > ${text}) span.truncate.font-normal.text-secondary-label.text-xs,
+      ${machine}:not(:hover):has(> ${text}) > * { display: none; }
+    }`,
+    )
+  if (!inline.length)
+    return `\n[data-slot="sidebar"] {\n  ${rules.join('\n  ')}\n}`
   const singleRepo = byRepo.size === 1
   if (!singleRepo) {
     for (const [repo, refs] of byRepo) {
@@ -591,5 +609,12 @@ export function inlineCSS(inline, ref, groupID) {
     )
     rules.push(`${dupScopes.join(',\n  ')} { display: none; }`)
   }
+  // A child from another repository shows its name before its details.
+  // Organization icons can be shared, so the icon alone can't identify it.
+  const children = inline.filter((e) => e.child).map((e) => ref(e.id))
+  if (children.length)
+    rules.push(
+      `li[data-sidebar-section="active"]${joinRefs(children)} [data-sidebar-row] ${machine}::after { flex-shrink: 99; }`,
+    )
   return `\n[data-slot="sidebar"] {\n  ${rules.join('\n  ')}\n}`
 }

@@ -132,6 +132,7 @@ if (
         'auto-group.mjs',
         'model.mjs',
         'captains.mjs',
+        'compact.mjs',
         'indicators.mjs',
         'families.mjs',
         'completion.mjs',

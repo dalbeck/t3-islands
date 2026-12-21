@@ -9,7 +9,7 @@ test('packing preserves string contents, descendant selectors and calc arithmeti
     background: url("data:image/svg+xml,%3Csvg%3E");
     padding: calc(1rem + 2px);
   }`
-  const expected = `li[data-name="a > b, c"]>span :is(a,b){content: '↳ 2  ·  8d';background: url("data:image/svg+xml,%3Csvg%3E");padding: calc(1rem + 2px);}`
+  const expected = `li[data-name="a > b, c"]>span :is(a,b){content:'↳ 2  ·  8d';background:url("data:image/svg+xml,%3Csvg%3E");padding:calc(1rem + 2px)}`
   assert.equal(compactRules(input), expected)
   assert.equal(compactRules(expected), expected)
 })
@@ -48,7 +48,7 @@ test('repository order replaces generic sibling scans only while the whole layou
     css,
     /nth-child\(1 of li\[data-thread-item\].*?:not\(:has\(/,
   )
-  const large = render(css, 600)
+  const large = render(css, 4000)
   assert.ok(large.length < 100000)
   assert.doesNotMatch(large, /--repo-count:/)
   assert.match(large, /nth-child\(1 of li\[data-thread-item\].*?:not\(:has\(/)
@@ -84,14 +84,14 @@ test('managed outline rows redraw working and waiting glyphs and respect reduced
   const env = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
   const css = withCaptains(markOwners(reviewCSS(), reviewCSS()), env, [], {}, { groups: {}, marks: {} })
   assert.ok(css.includes('[data-testid="sidebar-row-outline"] span.text-info-foreground>svg[aria-hidden="true"]:has(>path:first-child[d="M10.1 2.182a10 10 0 0 1 3.8 0"])'))
-  assert.equal(css.match(/{d: path\("M\d+ \d+V\d+"\)/g)?.length, 3)
-  assert.ok(css.includes('path:nth-child(n+4){display: none;'))
-  assert.match(css, /prefers-reduced-motion: no-preference\)\{>path:nth-child\(-n\+3\)\{[^}]*animation-name: islands-working-bars;/)
-  assert.ok(css.includes('content: "Working";pointer-events: none;'))
+  assert.equal(css.match(/{d:path\("M\d+ \d+V\d+"\)/g)?.length, 3)
+  assert.ok(css.includes('path:nth-child(n+4){display:none'))
+  assert.match(css, /prefers-reduced-motion:no-preference\)\{>path:nth-child\(-n\+3\)\{[^}]*animation-name:islands-working-bars[;}]/)
+  assert.ok(css.includes('content:"Working";pointer-events:none'))
   const waiting = 'path:first-child[d="M10.1 2.18a9.93 9.93 0 0 1 3.8 0"]'
   assert.ok(css.includes(`span.text-muted-foreground>svg[aria-hidden="true"]:has(>${waiting})`))
-  assert.ok(css.includes('color: var(--warning,#b57415);'))
+  assert.ok(css.includes('color:var(--warning,#b57415)'))
   assert.ok(css.includes('M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20ZM9.5 8.5v7M14.5 8.5v7'))
-  assert.ok(css.includes('>:not(:first-child){display: none;'))
-  assert.ok(css.includes(`span.text-muted-foreground:has(>svg[aria-hidden="true"]:hover>${waiting})::after{content: "Waiting";`))
+  assert.ok(css.includes('>:not(:first-child){display:none'))
+  assert.ok(css.includes(`span.text-muted-foreground:has(>svg[aria-hidden="true"]:hover>${waiting})::after{content:"Waiting"`))
 })
