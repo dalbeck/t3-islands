@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Islands · Thread board</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light dark;
+        --ink: var(--foreground, light-dark(#202329, #ebedf0));
+        --paper: var(--card, light-dark(white, #25272d));
+        --soft: var(--muted, light-dark(#eff1f5, #1d1f24));
+        --edge: var(--border, light-dark(#dadde2, #3d4048));
+        --sub: var(--muted-foreground, light-dark(#5a6170, #adb3c0));
+        --round: var(--radius, 10px);
+      }
+      body {
+        margin: 0;
+        font: 13px/1.45 var(--font-sans, Inter, system-ui, sans-serif);
+        color: var(--ink);
+      }
+      main {
+        max-width: 1480px;
+        margin: auto;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        padding: 7px 9px;
+        min-width: 0;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--ink);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      button[aria-pressed='true'] {
+        background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+        border-color: var(--sub);
+        color: var(--ink);
+      }
+      header,
+      nav,
+      .tools,
+      .row,
+      footer,
+      button,
+      .lane h2 {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      header {
+        justify-content: space-between;
+        margin: 0 0 12px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 17px;
+        letter-spacing: -0.45px;
+        font-weight: 650;
+      }
+      small,
+      .note,
+      footer,
+      .row,
+      .meta {
+        font-size: 11.5px;
+        color: var(--sub);
+      }
+      nav button {
+        border-color: transparent;
+        background: none;
+      }
+      nav {
+        flex-wrap: wrap;
+        margin: 0 0 9px;
+        gap: 5px;
+      }
+      button {
+        font-size: 12px;
+        font-weight: 550;
+        white-space: nowrap;
+        max-width: 100%;
+      }
+      .tools {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto auto;
+        margin-bottom: 12px;
+      }
+      #clear {
+        border-color: transparent;
+        background: none;
+        color: var(--sub);
+      }
+      #clear:hover {
+        color: var(--ink);
+      }
+      #scope {
+        font-variant-numeric: tabular-nums;
+      }
+      img,
+      svg {
+        width: 16px;
+        height: 16px;
+        object-fit: contain;
+        flex: none;
+      }
+      img {
+        background: white;
+        border-radius: 3px;
+      }
+      svg {
+        color: var(--sub);
+      }
+      nav svg {
+        color: var(--ink);
+      }
+      nav button .truncate,
+      .owner strong {
+        font-weight: 700;
+        color: var(--ink);
+      }
+      svg[aria-label='GitHub'] {
+        color: light-dark(#08872b, #0fbf3e);
+      }
+      .owner svg {
+        vertical-align: -2px;
+        width: 12px;
+        height: 12px;
+        margin-right: 5px;
+      }
+
+      .count {
+        font-size: 11px;
+        color: var(--sub);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+      .lanes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+      }
+      .lane {
+        background: color-mix(in srgb, var(--soft) 85%, var(--edge));
+        border-radius: var(--round);
+        padding: 0 7px 7px;
+        min-width: 0;
+      }
+      .lane h2 {
+        font-size: 14px;
+        font-weight: 620;
+        padding: 12px 6px 5px;
+      }
+      .lane .note {
+        margin: 0 6px 10px;
+      }
+      .lane .count {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid currentColor;
+        color: var(--ink);
+        background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+      }
+      .Review .dot {
+        background: transparent;
+        border-style: dashed;
+      }
+      .Done .dot {
+        background: currentColor;
+      }
+      .stack {
+        max-height: 625px;
+        overflow: auto;
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+      }
+      article {
+        background: var(--paper);
+        padding: 11px;
+        border-radius: calc(var(--round) * 0.85);
+        border: 1px solid color-mix(in srgb, var(--edge) 65%, transparent);
+        margin: 0 0 7px;
+        overflow-wrap: anywhere;
+      }
+      article:last-child {
+        margin-bottom: 0;
+      }
+      .row {
+        gap: 5px;
+        min-width: 0;
+      }
+      .truncate {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .project {
+        font-weight: 550;
+        font-size: 12px;
+        color: var(--ink);
+      }
+      .owner {
+        margin: 4px 0 8px;
+        display: block;
+      }
+      a,
+      .title {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 570;
+        line-height: 1.4;
+      }
+      a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        margin-top: 10px;
+        gap: 4px;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        font-size: 11.5px;
+        font-weight: 550;
+        color: var(--sub);
+      }
+      summary:hover {
+        color: var(--ink);
+      }
+      .children {
+        max-height: 215px;
+        overflow: auto;
+        margin-top: 4px;
+      }
+      .child {
+        font-size: 12px;
+        border-top: 1px solid var(--edge);
+        padding: 7px 0;
+      }
+      .child a {
+        font-weight: 500;
+      }
+      #extra {
+        margin: 0 0 12px;
+      }
+      #extra summary {
+        color: var(--sub);
+        font-weight: 500;
+        font-size: 12px;
+      }
+      #extra .stack {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+        gap: 6px;
+        margin-top: 7px;
+        max-height: 300px;
+      }
+      #extra article {
+        margin: 0;
+      }
+      .empty {
+        text-align: center;
+        padding: 22px 5px;
+        color: var(--sub);
+        font-size: 12px;
+      }
+      footer {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      @media (min-width: 850px) {
+        .lanes {
+          gap: 14px;
+        }
+        .lane {
+          padding: 0 12px 12px;
+        }
+        .stack {
+          max-height: 780px;
+        }
+        article {
+          padding: 14px;
+        }
+      }
+      @media (max-width: 610px) {
+        .lanes {
+          grid-template-columns: 1fr;
+        }
+        .tools {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stack {
+          max-height: 375px;
+        }
+        #clear {
+          justify-self: end;
+        }
+        header {
+          gap: 3px;
+        }
+        button {
+          padding: 6px 7px;
+        }
+      }
+      @media print {
+        .stack,
+        .children {
+          max-height: none;
+        }
+        article {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Thread board</h1>
+        <small id="scope" aria-live="polite"></small><small id="when"></small>
+      </header>
+      <nav aria-label="Filter by one or more owners"></nav>
+      <div class="tools">
+        <input
+          type="search"
+          placeholder="Search threads and projects"
+          aria-label="Search threads and projects"
+        />
+        <select aria-label="Project"></select>
+        <button id="qb" aria-pressed="false">Quarterbacks</button>
+        <button id="clear">Reset</button>
+      </div>
+      <details id="extra">
+        <summary></summary>
+        <div class="stack"></div>
+      </details>
+      <div class="lanes"></div>
+      <footer>
+        <span
+          >Choose one or more owners. Expand a quarterback to inspect its
+          children.</span
+        ><span id="history"></span>
+      </footer>
+    </main>
+    <script type="application/json" id="snapshot">
+      /*SNAPSHOT*/
+    </script>
+    <script>
+      const { cards, projects, icons, providers, now, limited } = JSON.parse(
+        document.getElementById('snapshot').textContent,
+      )
+      const $ = (s) => document.querySelector(s)
+      const el = (tag, cls, text) => {
+        const n = document.createElement(tag)
+        n.className = cls || ''
+        if (text != null) n.textContent = text
+        return n
+      }
+      const account = (p) => (p?.key ? p.owner : 'Other')
+      const full = (p) =>
+        p?.key ? (p.provider === 'github' ? p.owner : p.namespace) : 'Other'
+      const chosen = new Set()
+      const all = Object.entries(projects).sort((a, b) =>
+        a[1].title.localeCompare(b[1].title),
+      )
+      const key = (p) => p?.key || ''
+      const owners = [
+        ...new Set([
+          ...all.map(([, p]) => key(p)),
+          ...cards.map((c) => key(projects[c.project])),
+        ]),
+      ].sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b)))
+      const visible = (p) => !chosen.size || chosen.has(key(p))
+      const date = new Date(now.replace(' UTC', 'Z').replace(' ', 'T'))
+      $('#when').textContent =
+        'Snapshot · ' +
+        date.toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZoneName: 'short',
+        })
+      $('#history').textContent = limited
+        ? 'Recent history capped at 1,200 threads'
+        : 'Open work + 7 days of history'
+      function badge(p) {
+        if (p?.icon && icons[p.icon]) {
+          const img = el('img')
+          img.src = icons[p.icon]
+          img.alt = ''
+          return img
+        }
+        return mark(p)
+      }
+      function mark(p) {
+        const ns = 'http://www.w3.org/2000/svg'
+        const icon = document.createElementNS(ns, 'svg'),
+          path = document.createElementNS(ns, 'path')
+        icon.setAttribute('viewBox', '0 0 24 24')
+        icon.setAttribute('role', 'img')
+        icon.setAttribute(
+          'aria-label',
+          p?.provider === 'gitlab'
+            ? 'GitLab'
+            : p?.provider === 'github'
+              ? 'GitHub'
+              : 'Local or unknown',
+        )
+        if (providers[p?.provider]) {
+          const logo = providers[p.provider]
+          icon.setAttribute('viewBox', logo.box)
+          for (const layer of logo.layers) {
+            const part = document.createElementNS(ns, 'path')
+            part.setAttribute('d', layer.d)
+            part.setAttribute('fill', layer.fill)
+            icon.append(part)
+          }
+          return icon
+        } else {
+          path.setAttribute(
+            'd',
+            'M3 6Q3 4 5 4H10L13 7H19Q21 7 21 9V18Q21 20 19 20H5Q3 20 3 18Z',
+          )
+          path.setAttribute('fill', 'none')
+          path.setAttribute('stroke', 'currentColor')
+          path.setAttribute('stroke-width', '1.8')
+        }
+        icon.append(path)
+        return icon
+      }
+      function filters() {
+        const nav = $('nav')
+        nav.replaceChildren()
+        for (const owner of [null, ...owners]) {
+          const entries = all.filter(
+            ([, p]) => owner === null || key(p) === owner,
+          )
+          const p = entries[0]?.[1]
+          const b = el('button')
+          if (owner !== null)
+            b.append(
+              owner && p?.provider === 'github' && p.icon ? badge(p) : mark(p),
+            )
+          const label = owner === null ? 'All owners' : account(p)
+          b.append(
+            el('span', 'truncate', label),
+            el('span', 'count', entries.length),
+          )
+          b.title = label + ' · ' + entries.length + ' projects'
+          b.setAttribute(
+            'aria-pressed',
+            owner === null ? !chosen.size : chosen.has(owner),
+          )
+          b.onclick = () => {
+            if (owner === null) chosen.clear()
+            else if (chosen.has(owner)) chosen.delete(owner)
+            else chosen.add(owner)
+            filters()
+            render()
+            nav.children[[null, ...owners].indexOf(owner)].focus()
+          }
+          nav.append(b)
+        }
+        const prev = $('select').value
+        $('select').replaceChildren(new Option('All projects', ''))
+        for (const [id, p] of all)
+          if (visible(p)) $('select').add(new Option(p.title, id))
+        if (projects[prev] && visible(projects[prev])) $('select').value = prev
+      }
+      function link(t) {
+        const a = el(t.href ? 'a' : 'span', 'title', t.title)
+        if (t.href) {
+          a.href = t.href
+          a.title = 'Open in T3 · ' + t.title
+        }
+        return a
+      }
+      function card(t) {
+        const n = el('article'),
+          p = projects[t.project]
+        const r = el('div', 'row'),
+          title = el('span', 'truncate project', p?.title || 'No project')
+        title.title = title.textContent
+        r.append(badge(p), title)
+        const o = el('span', 'note truncate owner', full(p))
+        o.title = p?.key ? p.host + '/' + p.namespace : o.textContent
+        if (p?.key) {
+          o.replaceChildren(
+            el('strong', '', p.owner),
+            document.createTextNode(full(p).slice(p.owner.length)),
+          )
+          if (p.icon) o.prepend(mark(p))
+        }
+        n.append(r, o, link(t))
+        const foot = el('div', 'meta')
+        const status = t.settled
+          ? t.status === 'completed'
+            ? 'Settled'
+            : 'Settled · ' + t.status
+          : t.input
+            ? 'Input requested'
+            : t.blocked
+              ? 'Waiting on thread'
+              : t.snoozed
+                ? 'Snoozed'
+                : t.status === 'completed'
+                  ? 'Run finished'
+                  : t.status.replaceAll('_', ' ')
+        const age = Math.max(0, (date - new Date(t.updated)) / 60000)
+        const time = el(
+          'span',
+          '',
+          age < 1
+            ? 'now'
+            : age < 60
+              ? Math.floor(age) + 'm'
+              : age < 1440
+                ? Math.floor(age / 60) + 'h'
+                : Math.floor(age / 1440) + 'd',
+        )
+        time.title = new Date(t.updated).toLocaleString()
+        foot.append(
+          el(
+            'span',
+            '',
+            (t.orphan ? 'Child · ' : '') +
+              status +
+              (t.prs
+                ? ' · ' + t.prs + ' open PR' + (t.prs === 1 ? '' : 's')
+                : ''),
+          ),
+          time,
+        )
+        n.append(foot)
+        if (t.children.length) {
+          const d = el('details'),
+            open = t.children.filter((c) => !c.settled).length
+          d.append(
+            el(
+              'summary',
+              '',
+              'Quarterback · ' +
+                (open ? open + ' open' : t.children.length + ' settled'),
+            ),
+          )
+          const list = el('div', 'children')
+          for (const sub of t.children) {
+            const item = el('div', 'child')
+            item.style.paddingLeft = Math.min(sub.depth, 4) * 10 + 'px'
+            item.append(
+              link(sub),
+              el('small', '', sub.settled ? 'Settled' : sub.status),
+            )
+            list.append(item)
+          }
+          d.append(list)
+          n.append(d)
+        }
+        return n
+      }
+      function render() {
+        const q = $('input').value.toLowerCase().trim(),
+          id = $('select').value,
+          qb = $('#qb').getAttribute('aria-pressed') === 'true'
+        const selected = cards.filter((t) => {
+          const p = projects[t.project]
+          return (
+            visible(p) &&
+            (!id || t.project === id) &&
+            (!qb || t.children.length) &&
+            (!q ||
+              [
+                t.title,
+                p?.title,
+                full(p),
+                ...t.children.map((c) => c.title),
+              ].some((v) => v?.toLowerCase().includes(q)))
+          )
+        })
+        $('#scope').textContent =
+          selected.length +
+          ' cards · ' +
+          new Set(selected.map((t) => t.project).filter((id) => projects[id]))
+            .size +
+          ' projects'
+        $('.lanes').replaceChildren()
+        for (const [lane, hint] of [
+          ['Doing', 'Active or waiting'],
+          ['Review', 'Needs input or run finished'],
+          ['Done', 'Settled in the last 7 days'],
+        ]) {
+          const group = selected.filter((t) => t.lane === lane)
+          const column = el('section', 'lane ' + lane),
+            head = el('h2'),
+            list = el('div', 'stack')
+          head.append(
+            el('span', 'dot'),
+            document.createTextNode(lane),
+            el('span', 'count', group.length),
+          )
+          list.append(...group.map(card))
+          if (!group.length) list.append(el('div', 'empty', 'No matches'))
+          column.append(head, el('p', 'note', hint), list)
+          $('.lanes').append(column)
+        }
+        const extras = selected.filter(
+          (t) => !['Doing', 'Review', 'Done'].includes(t.lane),
+        )
+        $('#extra').hidden = !extras.length
+        $('#extra summary').textContent = ['Blocked', 'Queued', 'Idle', 'Other']
+          .map((s) => [s, extras.filter((t) => t.lane === s).length])
+          .filter(([, n]) => n)
+          .map(([s, n]) => s + ' (' + n + ')')
+          .join('   ·   ')
+        $('#extra .stack').replaceChildren(...extras.map(card))
+      }
+      $('input').oninput = render
+      $('select').onchange = render
+      $('#qb').onclick = () => {
+        $('#qb').setAttribute(
+          'aria-pressed',
+          $('#qb').getAttribute('aria-pressed') !== 'true',
+        )
+        render()
+      }
+      $('#clear').onclick = () => {
+        chosen.clear()
+        $('input').value = ''
+        $('select').value = ''
+        $('#qb').setAttribute('aria-pressed', false)
+        $('#extra').open = false
+        filters()
+        render()
+      }
+      filters()
+      render()
+    </script>
+  </body>
+</html>

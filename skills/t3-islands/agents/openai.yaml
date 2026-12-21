@@ -1,0 +1,4 @@
+interface:
+  display_name: "T3 Islands"
+  short_description: "Refresh the T3 board and sync owner icons and groups"
+  default_prompt: "Use $t3-islands to refresh my read-only Kanban board."

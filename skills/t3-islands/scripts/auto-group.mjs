@@ -1,0 +1,250 @@
+// The shell feed includes extra details. Retain only sidebar metadata.
+import { createHash } from 'node:crypto'
+import { isClosedThread } from './families.mjs'
+import { activityTime } from './quiet.mjs'
+import { active, plan } from './model.mjs'
+import { repositoryName } from './repositories.mjs'
+
+export const FAILURE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+export function isUnreadFailure(t, now = Date.now()) {
+  return !!(
+    t &&
+    Number.isFinite(t.unreadFailureUntil) &&
+    now < t.unreadFailureUntil
+  )
+}
+
+export function projectFor(env, p, overrides) {
+  const r = p.repositoryIdentity
+  const fallback = !r && overrides[env + '/' + p.id]
+  const { provider, owner } = r || fallback || {}
+  if (!['github', 'gitlab'].includes(provider) || !owner) return { id: p.id }
+  const host = r ? r.canonicalKey?.split('/')[0] : fallback.host
+  const namespace = r
+    ? r.canonicalKey?.split('/').slice(1, -1).join('/')
+    : owner
+  const repository = repositoryName(r)
+  return {
+    id: p.id,
+    host,
+    owner,
+    provider,
+    namespace,
+    repository,
+    namedAfterRepo: !!repository && p.title === repository,
+    created: Date.parse(p.createdAt),
+    custom: !!p.projectIcon,
+    faviconPath: p.faviconPath || null,
+  }
+}
+
+// Match the actionable sidebar states. Do not persist prompts or payloads.
+function needsAttention(t) {
+  const kind = t.pendingRuntimeRequest?.kind
+  return !!(
+    (kind && kind !== 'auth_refresh') ||
+    ['approval', 'user_input'].includes(t.pendingSubagentRequest) ||
+    t.pendingGuestMessageCount > 0 ||
+    t.pendingBackgroundTasks?.some((task) => task.needsUserAction === true)
+  )
+}
+
+// The latest run can differ from the active one during a transition.
+// Keep the start in memory so reconciles can cross a threshold without an event.
+function runDetails(t) {
+  if (
+    t.latestRunStopRequested ||
+    t.blockedOnThreadWait ||
+    t.goal?.status === 'paused' ||
+    (t.limitRecovery && t.limitRecovery.runId === t.latestRunId)
+  )
+    return {}
+  if (t.status === 'failed' && !t.activeRunId && !t.activityRunStatus)
+    return { runFailed: true }
+  if (
+    t.status !== 'running' ||
+    !t.activeRunId ||
+    t.activeRunId !== t.latestRunId ||
+    t.latestRunCompletedAt ||
+    (t.activityRunStatus && t.activityRunStatus !== 'running')
+  )
+    return {}
+  const runStarted = Date.parse(t.latestRunStartedAt ?? t.activityRunStartedAt)
+  if (
+    !Number.isFinite(runStarted) ||
+    runStarted < Date.parse(t.latestRunRequestedAt)
+  )
+    return {}
+  return { runStarted }
+}
+
+const worktreeCache = new Map()
+const scratchPattern = /(?:^|\/)\.t3[^/]*\/scratch(?:\/|$)/i
+const worktreeSuffix = /-([a-f0-9]{10})([a-f0-9]{6})$/i
+
+// Scratch threads also have worktreePath. Real T3 checkouts end in a
+// generated 16-digit hex ID. Keep only its tail and a private tie-breaker
+// that also works for custom checkouts and detached HEADs.
+function worktreeKey(path) {
+  if (typeof path !== 'string') return
+  const cached = worktreeCache.get(path)
+  if (cached !== undefined) return cached || undefined
+  const key = path.trim().replaceAll('\\', '/').replace(/\/+$/, '')
+  let result = ''
+  if (key && !scratchPattern.test(key)) {
+    const digest = createHash('sha256').update(key).digest('hex')
+    const suffix = worktreeSuffix.exec(key)?.[2]
+    result = suffix ? suffix.toLowerCase() + digest : digest
+  }
+  if (worktreeCache.size >= 4096) worktreeCache.clear()
+  worktreeCache.set(path, result)
+  return result || undefined
+}
+
+export function threadFor(t) {
+  const attention = needsAttention(t)
+  const request = !!t.pendingRuntimeRequest || attention
+  // Mirror Nightly's unread completion test. Never retain visit history.
+  let completed = NaN
+  let unread = false
+  if (
+    t.status === 'completed' &&
+    !t.activeRunId &&
+    !t.latestRunQuiet &&
+    !request
+  ) {
+    completed = Date.parse(t.latestRunCompletedAt)
+    unread = completed > Date.parse(t.lastVisitedAt)
+  }
+  const closed = isClosedThread(t)
+  const outsideActive = !!(closed || t.pinnedAt || t.snoozedAt || t.snoozedUntil)
+  const activity = activityTime(t)
+  // Dynamic 7-day unread-failure expiry evaluated against reconcile's clock.
+  // Never persist visit timestamps or failure expiry to disk.
+  let unreadFailureUntil
+  if (
+    t.status === 'failed' &&
+    !t.activeRunId &&
+    !t.activityRunStatus &&
+    !request &&
+    !t.latestRunStopRequested &&
+    !(t.limitRecovery && t.limitRecovery.runId === t.latestRunId)
+  ) {
+    const rawFailedAt = Date.parse(
+      t.latestRunCompletedAt ??
+        t.latestRunStartedAt ??
+        t.latestRunRequestedAt ??
+        t.createdAt,
+    )
+    const failedAt = Number.isFinite(rawFailedAt) ? rawFailedAt : activity
+    const visited = Date.parse(t.lastVisitedAt)
+    if (
+      Number.isFinite(failedAt) &&
+      (!Number.isFinite(visited) || failedAt > visited)
+    ) {
+      unreadFailureUntil = failedAt + FAILURE_WINDOW_MS
+    }
+  }
+  return {
+    id: t.id,
+    project: t.projectId,
+    created: Date.parse(t.createdAt),
+    group: t.group || null,
+    child: !!(
+      t.delegatedFrom ||
+      t.lineage?.relationshipToParent === 'subagent' ||
+      t.lineage?.sideChat ||
+      t.lineage?.workflowStep
+    ),
+    excluded: outsideActive || t.createdBy === 'system',
+    groupedActive: !!t.group && !outsideActive,
+    run: t.activeRunId || t.latestRunId || null,
+    ...(request ? {} : runDetails(t)),
+    activity,
+    background:
+      t.runningSubagentCount > 0 ||
+      t.pendingBackgroundTasks?.length > 0 ||
+      t.goal?.status === 'active',
+    closed,
+    attention,
+    request,
+    worktreeKey: worktreeKey(t.worktreePath),
+    unread,
+    unreadSince: unread ? completed : undefined,
+    unreadFailureUntil,
+    busy: !!t.activeRunId || active.includes(t.status),
+    status: t.status,
+    pending: [],
+    title: '',
+  }
+}
+
+// Only consider newly created work. Remember a manual decision even if the
+// user removes the group later. Never dispatch an ungroup, rename or pin.
+export function select({
+  env,
+  since,
+  threads,
+  projects,
+  handled,
+  groups,
+  mode = 'bands',
+  awaitingEcho,
+  inFlight,
+  inFlightId,
+  reservedIds,
+}) {
+  const candidates = []
+  const context = []
+  for (const t of threads.values()) {
+    if (t.group) context.push({ id: t.id, group: t.group, pinned: true })
+    if (!(t.created >= since) || handled.has(t.id)) continue
+    if (
+      awaitingEcho?.has(t.id) ||
+      reservedIds?.has(t.id) ||
+      (inFlight?.[t.id] && !inFlight[t.id].skip)
+    )
+      continue
+    // Keep unrecorded In Flight rows eligible for adoption once their owner
+    // resolves instead of marking them handled prematurely.
+    if (mode === 'inflight' && inFlightId && t.group?.id === inFlightId)
+      continue
+    if (t.group || t.child || t.excluded) {
+      handled.add(t.id)
+      continue
+    }
+    if (
+      !projects.has(t.project) ||
+      t.busy ||
+      ![
+        'completed',
+        'failed',
+        'cancelled',
+        'interrupted',
+        'rolled_back',
+        'idle',
+      ].includes(t.status)
+    )
+      continue
+    candidates.push(t)
+  }
+  const data = {
+    env,
+    projects: [...projects.values()],
+    threads: [...context, ...candidates],
+  }
+  return plan(data, {}, groups).filter(
+    (op) => op.type === 'group' && op.before === null,
+  )
+}
+
+export function commandFor(op, commandId) {
+  return {
+    type: 'thread.group.set',
+    commandId,
+    threadId: op.id,
+    group: op.after,
+    expectedGroup: null,
+  }
+}

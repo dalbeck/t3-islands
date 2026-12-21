@@ -1,0 +1,535 @@
+/* Use the installed Inter family including italics, then T3’s bundled variable face. */
+:root {
+  --font-sans: Inter, "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-composer: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Inset the surfaces, leaving the window controls and resize rails in place.
+   The two 6px insets meet at T3's existing 1px divider. */
+@media (min-width: 768px) and (forced-colors: none) {
+  :root {
+    --islands-inset-space: 6px;
+    --islands-radius: 10px;
+  }
+
+  [data-slot="sidebar"] [data-slot="sidebar-container"],
+  [data-chat-column]:has(> [data-chat-header]),
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"] {
+    background-color: var(--islands-frame);
+    border-color: var(--islands-frame) !important;
+  }
+
+  /* The sidebar already fills its container. A border keeps its outer size. */
+  [data-slot="sidebar-inner"] {
+    border: var(--islands-inset-space) solid var(--islands-frame);
+    border-radius: calc(var(--islands-radius) + var(--islands-inset-space));
+  }
+
+  /* Inset the measured canvas so the composer and conversation stay aligned.
+     Exclude embedded chats, which do not have their own header. */
+  [data-chat-column]:has(> [data-chat-header]) [data-chat-canvas]:not([data-chat-canvas] *),
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"] [data-right-panel-surface-content] {
+    margin: 0 var(--islands-inset-space) var(--islands-inset-space);
+    border-radius: var(--islands-radius);
+  }
+
+  [data-workspace-area="conversation"] {
+    border-radius: var(--islands-radius);
+  }
+
+  /* Nightly exposes these panel attributes separately from the details card.
+     Scope the tint to inline windows. Sheets keep their own surfaces. */
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"] [data-right-panel-surface-content] {
+    --background: var(--islands-tools);
+    background-color: var(--islands-tools);
+  }
+
+  [data-preview-panel-mode="inline"] [data-right-panel-surface-content] > :only-child {
+    border-radius: inherit;
+  }
+
+  [data-thread-terminal-drawer]:not([data-right-panel-surface-content] *) {
+    border: var(--islands-inset-space) solid var(--islands-frame);
+    border-top: 0;
+    border-radius: calc(var(--islands-radius) + var(--islands-inset-space));
+    border-start-start-radius: var(--islands-radius);
+    border-start-end-radius: var(--islands-radius);
+  }
+}
+
+[data-thread-details-card] {
+  background-color: var(--islands-tools);
+  border-radius: 10px;
+}
+
+/* Conversation. Keep the native grouped corners and end spacing. */
+@media (forced-colors: none) {
+  [data-chat-canvas] [data-timeline-root] {
+    [data-message-role="user"] [data-user-message-bubble] {
+      border-start-start-radius: 12px;
+      border-end-start-radius: 12px;
+    }
+
+    [data-message-role="assistant"] {
+      padding-block-start: .25rem;
+    }
+
+    [data-message-role] .chat-markdown-codeblock {
+      border-radius: 8px;
+      margin-block: .75rem;
+      box-shadow: 0 0 0 1px var(--border);
+
+      > .chat-markdown-codeblock-header {
+        background-color: color-mix(in srgb, var(--code-foreground) 9%, transparent);
+        padding-block-end: .375rem;
+        font-family: var(--font-mono);
+      }
+    }
+
+    [data-work-entry-id]:has(> [aria-expanded="true"]) {
+      background-color: var(--islands-inset);
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 1px var(--islands-edge);
+    }
+  }
+
+  /* The shell supplies both the host and attached banner outlines.
+     Let T3 apply its contrast boost and paint the focus indicators. */
+  [data-chat-composer-stack] [data-slot="composer-shell"] {
+    --chat-composer-glass-surface: var(--islands-inset);
+    --chat-composer-outline: var(--islands-edge);
+
+    &:focus-within {
+      --chat-composer-outline: var(--ring);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent);
+    }
+  }
+}
+
+/* Desktop surfaces. Keep T3's elevation, state fills and focus rings. */
+@media (min-width: 768px) and (forced-colors: none) {
+  [data-slot="dialog-popup"],
+  [data-command-palette] {
+    border-radius: 12px;
+  }
+
+  [data-slot="menu-popup"],
+  [data-slot="select-popup"],
+  [data-slot="popover-popup"] {
+    border-radius: var(--islands-radius);
+  }
+
+  [data-slot="tooltip-popup"],
+  [data-slot="menu-popup"] [role="menuitem"],
+  [data-slot="select-popup"] [role="option"],
+  [data-command-palette] [data-slot="command-item"] {
+    border-radius: 6px;
+  }
+
+  /* Command, file and content search share the same popup. */
+  [data-command-palette] {
+    [data-slot="command-footer"] {
+      border-end-start-radius: 11px;
+      border-end-end-radius: 11px;
+      border-color: var(--islands-edge);
+    }
+    [data-slot="command-item"][data-active="true"]:not([data-disabled], [aria-disabled="true"]) {
+      box-shadow: inset 0 0 0 1px var(--ring);
+    }
+  }
+
+  [data-settings-page-scroll] [data-slot="settings-row"]:not([aria-disabled="true"]) {
+    border-radius: 8px;
+    :is([data-slot="input-control"], [data-slot="select-trigger"]) {
+      border-radius: 6px;
+    }
+    &:has(:focus-visible) {
+      box-shadow: inset 0 0 0 1px var(--ring);
+    }
+    @media (hover: hover) {
+      &:not(:focus-within):has(:is(
+        [data-slot="input"], [data-slot="switch"], [data-slot="select-trigger"]
+      ):hover:not(:disabled, [data-disabled], [aria-disabled="true"])) {
+        box-shadow: inset 0 0 0 1px var(--islands-edge);
+      }
+    }
+  }
+
+  /* Paint the whole terminal tab, including its close icon. */
+  [data-thread-terminal-drawer] {
+    :has(> button[aria-pressed="true"]) {
+      border-radius: 6px;
+      background-color: var(--accent-surface);
+      color: var(--accent-surface-foreground);
+      font-weight: 600;
+    }
+    button[aria-pressed]:focus-visible {
+      border-radius: 5px;
+      outline-style: solid;
+      outline-width: 2px;
+      outline-color: var(--ring);
+      outline-offset: -2px;
+    }
+  }
+
+  /* Native scrollers and overlay thumbs share these two T3 tokens. */
+  [data-settings-page-scroll],
+  .messages-timeline-scroll,
+  [data-slot="scroll-area-scrollbar"] [data-slot="scroll-area-thumb"] {
+    --app-scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 64%, transparent);
+    --app-scrollbar-thumb-hover: var(--muted-foreground);
+  }
+}
+
+/* T3 retains the current thread directly after a collapsed group in DOM
+   order. Hide only that outline row. Flex sorting can place it elsewhere. */
+[data-slot="sidebar"] ul[role="presentation"] > li:has(> button[data-sidebar-row^="group:"][aria-expanded="false"])
+  + li[data-thread-item][data-sidebar-section]:has([data-sidebar-row][data-sidebar-parent^="group:"]) {
+  display: none;
+}
+
+/* Nightly renders shelves as siblings in one flex list. Keep the bottom
+   spacer on the first remaining shelf. Search results use a separate list. */
+[data-slot="sidebar"] ul[role="presentation"]:has(> li [data-sidebar-row="shelf:working"]) {
+  > li:has(> [data-sidebar-row="shelf:working"]) {
+    order: -1002;
+    margin-top: 0;
+  }
+
+  > li[data-sidebar-section="working"] {
+    order: -1001;
+  }
+
+  > li:has(> [data-sidebar-row="shelf:snoozed"]),
+  &:not(:has(> li [data-sidebar-row="shelf:snoozed"])) > li:has(> [data-sidebar-row="shelf:settled"]) {
+    margin-top: auto;
+  }
+}
+
+/* Mirror Quiet's leading chevron, 16px icon and 8px label gap. Only
+   genuine shelf buttons have a disclosure control and a native count. */
+[data-slot="sidebar"] ul[role="presentation"] > li > button[data-sidebar-row^="shelf:"][aria-expanded] {
+  padding-inline-start: .25rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs, .75rem);
+  font-weight: var(--font-weight-medium, 500);
+
+  &[data-sidebar-row="shelf:working"] { --shelf-icon: var(--islands-working); }
+  &[data-sidebar-row="shelf:snoozed"] { --shelf-icon: var(--islands-snoozed); }
+  &[data-sidebar-row="shelf:settled"] { --shelf-icon: var(--islands-settled); }
+
+  > svg:last-child { order: -1; }
+  > span:first-child {
+    padding-inline-start: 1.5rem;
+    background: var(--shelf-icon) left center / 1rem 1rem no-repeat;
+  }
+}
+
+/* Only provider groups have a provider mark followed by the owner label.
+   The disclosure chevron, counts, drag handle and action buttons stay native. */
+[data-slot="sidebar"] button[data-sidebar-row][aria-expanded]
+  > span:has(> svg:is(.lucide-github, .lucide-gitlab)) + span {
+  font-weight: 700;
+  color: var(--sidebar-foreground);
+}
+
+/* Keep the native row and the shield aligned. Tighten the space below
+   the title only on desktop, without reducing the action button sizes. */
+@media (min-width: 768px) and (hover: hover) {
+  [data-slot="sidebar"] li[data-sidebar-section="active"] [data-testid="sidebar-row-outline"] {
+    padding-block-end: .1875rem;
+    > div.flex.h-6 + div.flex.min-h-4 { margin-block-start: 0; }
+
+    /* The compact agent badge extends below its icon. Reserve space in
+       the row, leaving the title, rail and action targets in place. */
+    &:has(> .min-h-4 > span[aria-hidden="true"].pointer-events-none.inline-flex.shrink-0) {
+      padding-block-end: .4375rem;
+    }
+    > .min-h-4 > span[aria-hidden="true"].pointer-events-none.inline-flex.shrink-0:last-child {
+      margin-inline-end: .25rem;
+    }
+  }
+}
+
+/* Inline tool windows. Leave drag targets, multi-selection, the editor
+   and terminal canvases under T3's control. */
+@media (min-width: 768px) and (forced-colors: none) {
+  [data-workspace-area="panel"][data-preview-panel-mode="inline"] {
+    [data-right-panel-tabbar] {
+      background-color: var(--islands-frame);
+      border-color: transparent;
+    }
+    [data-right-panel-tab-list] [data-active-tab] {
+      border-radius: 7px;
+      &[data-active-tab="false"]:not([data-selected-tab="true"]):hover {
+        background-color: color-mix(in srgb, var(--islands-tools) 62%, transparent);
+      }
+      &[data-active-tab="true"]:not([data-selected-tab="true"]) {
+        background-color: var(--islands-tools);
+        box-shadow: inset 0 0 0 1px var(--islands-edge);
+        font-weight: 500;
+      }
+    }
+    [data-right-panel-surface-content] {
+      /* Nested backgrounds can otherwise paint square corners over the
+         island. Round those layers without clipping menus or focus rings. */
+      :is(div, section):has([data-surface-subheader]) {
+        border-radius: var(--islands-radius);
+      }
+      :has(> [data-surface-subheader]) > :last-child:not([data-surface-subheader]) {
+        border-end-start-radius: var(--islands-radius);
+        border-end-end-radius: var(--islands-radius);
+      }
+      [data-surface-subheader] {
+        border-start-start-radius: var(--islands-radius);
+        border-start-end-radius: var(--islands-radius);
+        /* Nightly puts most of the inline toolbar spacing below it. */
+        min-block-size: 2.75rem;
+        margin-block-end: .25rem;
+        background-color: var(--islands-tools);
+        border-block-end: 1px solid var(--islands-edge);
+      }
+
+      /* Reserve a readable scope and totals at narrow widths. Let the
+         actions wrap before either cluster collides with its neighbour. */
+      [data-surface-subheader]:has(> [class~="@container/diff-refs"]) {
+        block-size: auto;
+        padding-block: .4375rem;
+        padding-inline: .5rem;
+        flex-wrap: wrap;
+        row-gap: .375rem;
+
+        > [class~="@container/diff-refs"] {
+          min-inline-size: min(100%, 6.5rem);
+          column-gap: .375rem;
+        }
+        > [class~="@container/diff-refs"] + div {
+          flex-wrap: wrap;
+          max-inline-size: 100%;
+          margin-inline-start: auto;
+        }
+      }
+
+      /* The PR view has its own grid and collapsible details. Put the
+         inset above the repository and status, outside the animated rows. */
+      [class~="@container/pr-header"] {
+        padding-block-start: .875rem;
+        border-start-start-radius: var(--islands-radius);
+        border-start-end-radius: var(--islands-radius);
+
+        > .col-span-2.grid > div > .col-span-2.mt-1 {
+          margin-block-start: .625rem;
+          padding-block-end: 1.125rem;
+        }
+        > nav.col-span-2 {
+          padding-block: .6875rem;
+          row-gap: .625rem;
+        }
+      }
+
+      [data-pull-request-summary-scroll] > section:first-child {
+        padding-block: 1rem .5rem;
+        > .space-y-2 > :not(:last-child) { margin-block-end: .75rem; }
+      }
+
+      /* Preserve space for the independently scrolling review on short windows. */
+      @media (max-height: 540px) {
+        [class~="@container/pr-header"] {
+          padding-block-start: .5rem;
+          > nav.col-span-2 { padding-block: .5rem; }
+        }
+      }
+
+      file-tree-container {
+        --trees-bg-override: var(--islands-tools);
+        --trees-hover-bg-override: var(--sidebar-row-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
+        --trees-selected-bg-override: var(--sidebar-row-selected, var(--islands-frame));
+        --trees-search-bg-override: var(--islands-inset);
+        --trees-border-color-override: var(--islands-edge);
+        --trees-indent-guide-bg-override: var(--islands-edge);
+        --trees-font-family-override: var(--font-sans);
+        --trees-border-radius-override: 6px;
+      }
+      button[data-diff-file-key][aria-expanded]:hover {
+        background-color: var(--sidebar-row-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
+      }
+    }
+  }
+}
+
+/* Reading and navigation. Preserve T3's focus, status and selection controls. */
+@media (forced-colors: none) {
+  [data-thread-item] {
+    --sidebar-row-hover: color-mix(in srgb, var(--sidebar) 40%, var(--islands-hover));
+    --sidebar-row-active: color-mix(in srgb, var(--ring) 10%, var(--islands-active));
+
+    .bg-sidebar-row-active { font-weight: 650; }
+    .bg-sidebar-row-selected {
+      background-color: color-mix(in srgb, var(--sidebar-row-selected) 94%, var(--ring));
+    }
+  }
+
+  [data-message-role="assistant"] .chat-markdown {
+    :is(h1, h2, h3) {
+      letter-spacing: -0.02em;
+      font-weight: 650;
+      margin-block-start: 1rem;
+    }
+    h3 { font-size: 1.0625rem; }
+    li + li { margin-block-start: 0.25rem; }
+    li::marker { color: var(--ring); }
+    th {
+      background-color: var(--islands-inset);
+      color: var(--muted-foreground);
+      font-weight: 550;
+    }
+    :is(th, td) {
+      padding-block: 0.375rem;
+      font-variant-numeric: tabular-nums;
+    }
+    blockquote {
+      border: 0;
+      border-radius: 6px;
+      background-color: var(--islands-inset);
+      color: var(--foreground);
+      padding: 0.375rem 0.625rem;
+    }
+  }
+
+  [data-timeline-row-kind="work"] [data-work-entry-id] > [aria-expanded="false"] {
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
+
+  [data-thread-details-card] :is(
+    [data-thread-relationships-panel], [data-thread-side-chats-panel],
+    [data-thread-automations-panel], [data-thread-details-pr-list],
+    [data-thread-details-issue-list]
+  ) {
+    margin-block: 0.375rem;
+    border-radius: 8px;
+    background-color: var(--islands-inset);
+  }
+
+  :is([data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="popover-popup"], [data-command-palette]) {
+    border-color: var(--islands-edge);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 12%), 0 1px 4px rgb(0 0 0 / 8%);
+  }
+
+  :is([data-slot="command-item"][data-active="true"], [role="menuitem"][data-highlighted],
+      [data-slot="select-popup"] [role="option"][data-highlighted]):not([data-disabled], [aria-disabled="true"], [data-variant="destructive"]) {
+    background-color: var(--accent-surface);
+    color: var(--accent-surface-foreground);
+  }
+}
+
+/* Usage → Limits. T3 numbers the bars by column, including empty slots.
+   Reuse that number alongside the wide label. Keep compact rows native. */
+@media (forced-colors: none) {
+  .grid:has(> [class~="@container/pool"]) {
+    padding: 0.875rem 1rem;
+    row-gap: 0.625rem;
+
+    > .flex.flex-col .text-3xl {
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+  }
+
+  @container pool (width < 42rem) {
+    [class~="@container/pool"] > .grid {
+      row-gap: 0.375rem;
+      > button[class~="@2xl/pool:hidden"] {
+        padding-block: 0.25rem;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+
+  @container pool (min-width: 42rem) {
+    [class~="@container/pool"] > .grid {
+      column-gap: 1rem;
+
+      > button[class~="@2xl/pool:h-8"]:has(> div[class~="@2xl/pool:flex"]) {
+        /* T3 draws the time gap on the button. Keep it below the numbers. */
+        --limits-bar-height: 0.625rem;
+        background-size: 100% var(--limits-bar-height);
+        background-position: bottom;
+        background-repeat: no-repeat;
+        height: 3rem;
+        background-color: transparent;
+
+        /* Move the native fill, refill hatching and time marker together. */
+        > div.absolute.inset-0 {
+          top: auto;
+          height: var(--limits-bar-height);
+          background-color: var(--muted);
+
+          .opacity-35 {
+            opacity: 0.72;
+          }
+        }
+
+        > span.bg-foreground {
+          top: auto;
+          bottom: -1px;
+          height: calc(var(--limits-bar-height) + 2px);
+        }
+
+        > div[class~="@2xl/pool:flex"] {
+          position: absolute;
+          inset: 0 0 auto;
+          height: 1.875rem;
+          column-gap: 0.5rem;
+          padding-inline: 0;
+
+          > .font-semibold {
+            font-size: 0.9375rem;
+          }
+
+          > .ms-auto {
+            background: transparent;
+            padding-inline: 0.25rem;
+            color: var(--muted-foreground);
+          }
+        }
+
+        [style*="repeat(2,"] > & > div.relative > .font-semibold {
+          margin-inline-start: auto;
+        }
+
+        /* Give reset text a separate line when two accounts share the row. */
+        [style*="repeat(2,"] > &:has(> div.relative > .ms-auto) {
+          height: 4rem;
+          > div.relative {
+            height: 3rem;
+            flex-wrap: wrap;
+            row-gap: 0;
+            > .ms-auto {
+              flex-basis: 100%;
+              justify-content: flex-start;
+              margin-inline-start: 0;
+              padding: 0;
+            }
+          }
+        }
+
+        &:has(> div.relative > .truncate) {
+          > span[class~="@2xl/pool:hidden"] {
+            display: flex;
+            inset: 0.25rem auto auto 0;
+            width: 1.375rem;
+            height: 1.375rem;
+            background-color: color-mix(in srgb, currentColor 10%, transparent);
+            font-size: 0.75rem;
+          }
+
+          > div.relative {
+            padding-inline-start: 2rem;
+          }
+        }
+      }
+    }
+  }
+}

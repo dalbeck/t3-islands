@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 Islands · In Flight Sidebar Comp</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --card: light-dark(#fff, #1c2028);
+  --foreground: light-dark(#202432, #edf0f5);
+  --border: light-dark(#d9dfe8, #414958);
+  --muted: light-dark(#f2f4f8, #272d37);
+  --muted-foreground: light-dark(#596477, #acb7c9);
+  --primary: light-dark(#2855b6, #91baff);
+  --primary-foreground: var(--card);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --info: var(--primary);
+  --success: light-dark(#16734d, #62d798);
+  --warning: light-dark(#965000, #ffbe67);
+  --warning-foreground: var(--warning);
+  --destructive: light-dark(#ba294f, #ff849c);
+  --warning-surface: color-mix(in srgb, var(--warning) 12%, var(--card));
+  --accent-surface: color-mix(in srgb, var(--primary) 10%, var(--card));
+  --radius: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+
+.study {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: var(--radius, 8px);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--secondary-foreground, var(--foreground));
+  font: 500 11.5px/1 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover { border-color: color-mix(in srgb, var(--foreground) 30%, var(--border)); }
+.btn-primary { background: var(--primary); color: var(--primary-foreground, #fff); border-color: transparent; }
+.btn-warn {
+  background: var(--warning-surface, color-mix(in srgb, var(--warning) 16%, transparent));
+  color: var(--warning-foreground, var(--warning));
+  border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+}
+.btn-ok {
+  background: color-mix(in srgb, var(--success) 16%, transparent);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+
+.ticker {
+  margin-left: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 245px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.col-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  flex: none;
+}
+
+.pill-rec { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+.pill-alt { background: color-mix(in srgb, var(--info, var(--primary)) 18%, transparent); color: var(--info, var(--primary)); }
+.pill-old { background: var(--secondary); color: var(--muted-foreground); }
+
+.frame {
+  background: var(--secondary);
+  padding: 5px;
+  border-radius: calc(var(--radius, 10px) + 3px);
+  border: 1px solid var(--border);
+}
+
+.frame.rec {
+  border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
+}
+
+.sb {
+  display: flex;
+  flex-direction: column;
+  height: 486px;
+  background: var(--card);
+  border-radius: var(--radius, 9px);
+  overflow: hidden;
+}
+
+.sb-scroll {
+  position: relative;
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+}
+
+.sec {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  flex: none;
+}
+
+.sec:first-child { margin-top: 0; }
+.sec.sep { border-top: 1px solid var(--border); padding-top: 4px; height: 26px; }
+.sec-cnt { margin-left: auto; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; }
+
+.grp {
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--muted) 60%, transparent);
+  padding-bottom: 2px;
+  margin-bottom: 3px;
+}
+
+.grp.closed {
+  background: transparent;
+  padding-bottom: 0;
+  margin-bottom: 2px;
+}
+
+.grp-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  font: 600 11.5px/1 inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.grp.closed .grp-head {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+  font-weight: 600;
+}
+
+.grp-head:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+
+.grp-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.counts {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  flex: none;
+}
+
+.c-a { color: var(--warning-foreground, var(--warning)); font-weight: 700; }
+.c-w { color: var(--info, var(--primary)); }
+.c-r { color: var(--success); font-weight: 700; }
+
+.repo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 19px;
+  padding: 0 7px 0 9px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.repo-line { flex: 1; height: 1px; background: var(--border); }
+
+.row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: calc(100% - 4px);
+  margin: 1px 2px;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 110ms ease, opacity 120ms ease;
+}
+
+.row:hover { background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.row.sel { background: var(--accent-surface, color-mix(in srgb, var(--primary) 18%, transparent)); }
+.row.dim { opacity: 0.58; }
+
+.row.approval {
+  background-color: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+.row.child { padding-left: 18px; }
+.row.child::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+.row.child.last::before { bottom: 50%; }
+.row.child::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+
+.row.tracked {
+  outline: 1.5px solid var(--info, var(--primary));
+  outline-offset: -1px;
+}
+
+.r1 { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.r-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r2 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st { flex: none; width: 12px; height: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.st-w {
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1.6px solid color-mix(in srgb, var(--info, var(--primary)) 28%, transparent);
+  border-top-color: var(--info, var(--primary));
+  animation: spin 0.9s linear infinite;
+}
+.st-r { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.st-a { color: var(--warning-foreground, var(--warning)); font-weight: 700; font-size: 11px; }
+.st-d { color: var(--muted-foreground); font-size: 10px; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.org-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  display: inline-grid;
+  place-items: center;
+  font: 700 8px/1 var(--font-mono, monospace);
+  flex: none;
+}
+
+.sb-foot {
+  flex: none;
+  border-top: 1px solid var(--border);
+  padding: 4px 7px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  display: flex;
+  justify-content: space-between;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.stat {
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.stat-k { font-size: 10px; color: var(--muted-foreground); }
+.stat-v { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.v-good { color: var(--success); }
+.v-warn { color: var(--warning-foreground, var(--warning)); }
+.v-bad  { color: var(--destructive); }
+
+.note-bar {
+  padding: 7px 10px;
+  border-radius: var(--radius, 8px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.note-bar strong { color: var(--foreground); }
+
+@media (max-width: 660px) {
+  .grid { grid-template-columns: 1fr; }
+  .ticker { max-width: 100%; margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="study">
+  <div class="controls">
+    <button id="play" class="btn btn-primary">▶ Play 10s turn cycle</button>
+    <button id="step-attn" class="btn btn-warn">! Approval</button>
+    <button id="step-fin" class="btn btn-ok">● Finish 3</button>
+    <button id="step-reply" class="btn">↻ Read &amp; Turn 2</button>
+    <button id="reset" class="btn">↺ Reset</button>
+    <span id="ticker" class="ticker">Outlined row tracked</span>
+  </div>
+
+  <div class="grid">
+    <!-- Left: Current bands -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-title">Current bands</span>
+        <span class="pill pill-old">Baseline</span>
+      </div>
+      <div class="frame">
+        <div class="sb">
+          <div class="sb-scroll" id="sb-bands"></div>
+          <div class="sb-foot"><span>▸ Quiet · Snoozed · Settled</span><span>7 · 1 · 19</span></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-k">Row jumps</span><span class="stat-v" id="j-bands">0</span></div>
+        <div class="stat"><span class="stat-k">Max drift</span><span class="stat-v" id="d-bands">0px</span></div>
+      </div>
+    </div>
+
+    <!-- Middle: Shape 2 Single In Flight (Recommended) -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-title">Shape 2 · Single In Flight</span>
+        <span class="pill pill-rec">2/3 Council</span>
+      </div>
+      <div class="frame rec">
+        <div class="sb">
+          <div class="sb-scroll" id="sb-s2"></div>
+          <div class="sb-foot"><span>▸ Quiet · Snoozed · Settled</span><span>7 · 1 · 19</span></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-k">Row jumps</span><span class="stat-v" id="j-s2">0</span></div>
+        <div class="stat"><span class="stat-k">Max drift</span><span class="stat-v" id="d-s2">0px</span></div>
+      </div>
+    </div>
+
+    <!-- Right: Shape 1 Owner Twins In Flight -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-title">Shape 1 · Owner Twins</span>
+        <span class="pill pill-alt">1/3 Council</span>
+      </div>
+      <div class="frame">
+        <div class="sb">
+          <div class="sb-scroll" id="sb-s1"></div>
+          <div class="sb-foot"><span>▸ Quiet · Snoozed · Settled</span><span>7 · 1 · 19</span></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-k">Row jumps</span><span class="stat-v" id="j-s1">0</span></div>
+        <div class="stat"><span class="stat-k">Max drift</span><span class="stat-v" id="d-s1">0px</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-bar">
+    <strong>Try clicking any row</strong> to read it, then hit <strong>▶ Play</strong>. Notice how <strong>Shape 2 (Single In Flight)</strong> keeps all 4 owners collapsed below, uses 1 compact header instead of duplicating org headers, and locks every active thread in an append-only CSS slot through running → approval → unread → read dwell → Turn 2.
+  </div>
+</div>
+
+<script>
+(() => {
+  const OWNERS = [
+    { id: 'team', name: 'ExampleTeam', badge: 'E', color: '#3871e1', prs: 59, total: 18 },
+    { id: 'demo', name: 'demo-team',     badge: 'D', color: '#06b6d4', prs: 15, total: 14 },
+    { id: 'oth', name: 'Other',         badge: 'O', color: '#64748b', prs: 0,  total: 2  },
+    { id: 'user', name: 'example',       badge: 'E', color: '#8b5cf6', prs: 5,  total: 8  },
+  ];
+
+  const INIT = [
+    { id: 't1', owner: 'team', repo: 'media-library', title: 'Update dependencies',   status: 'running', unread: false, attn: false, dwell: false, seq: 1, tracked: true,  meta: 'WT abc123' },
+    { id: 't2', owner: 'team', repo: 'media-library', title: 'Fix mobile layout',    status: 'idle',    unread: true,  attn: false, dwell: false, seq: 2, parent: 't1',   meta: 'Review <1h' },
+    { id: 't3', owner: 'demo', repo: 'portal-api',    title: 'Add webhook retry queue',  status: 'running', unread: false, attn: false, dwell: false, seq: 3,                 meta: 'PR #412' },
+    { id: 't4', owner: 'user', repo: 't3-islands',    title: 'Calm sidebar proof',       status: 'running', unread: false, attn: false, dwell: false, seq: 4,                 meta: '12m' },
+    { id: 't5', owner: 'demo', repo: 'portal-web',    title: 'Audit dark contrast',      status: 'idle',    unread: false, attn: false, dwell: false, seq: 0,                 meta: '2h ago' },
+  ];
+
+  let threads = [];
+  let selectedId = 't1';
+  let nextSeq = 5;
+  let playing = false;
+  let timers = [];
+  let telemetry = {};
+
+  const $ = (id) => document.getElementById(id);
+
+  function reset() {
+    stop();
+    threads = INIT.map(t => ({ ...t }));
+    selectedId = 't1';
+    nextSeq = 5;
+    telemetry = {
+      bands: { startY: null, lastY: null, jumps: 0, maxDrift: 0 },
+      s2:    { startY: null, lastY: null, jumps: 0, maxDrift: 0 },
+      s1:    { startY: null, lastY: null, jumps: 0, maxDrift: 0 },
+    };
+    $('ticker').textContent = 'Outlined row tracked';
+    render(true);
+  }
+
+  function stop() {
+    playing = false;
+    timers.forEach(clearTimeout);
+    timers = [];
+    $('play').textContent = '▶ Play 10s turn cycle';
+  }
+
+  function isInFlight(t) {
+    return t.status === 'running' || t.attn || t.unread || t.dwell;
+  }
+
+  function counts(list) {
+    let a = 0, w = 0, r = 0;
+    for (const t of list) {
+      if (t.attn) a++;
+      else if (t.status === 'running') w++;
+      else if (t.unread) r++;
+    }
+    return { a, w, r };
+  }
+
+  function badgeCounts({ a, w, r }) {
+    const out = [];
+    if (a) out.push(`<span class="c-a">! ${a}</span>`);
+    if (w) out.push(`<span class="c-w">◌ ${w}</span>`);
+    if (r) out.push(`<span class="c-r">● ${r}</span>`);
+    return out.join('');
+  }
+
+  function glyph(t) {
+    if (t.attn) return '<span class="st"><span class="st-a">!</span></span>';
+    if (t.status === 'running') return '<span class="st"><span class="st-w"></span></span>';
+    if (t.unread) return '<span class="st"><span class="st-r"></span></span>';
+    if (t.dwell) return '<span class="st"><span class="st-d">✓</span></span>';
+    return '<span class="st"></span>';
+  }
+
+  function orgDot(o) {
+    return `<span class="org-dot" style="background:${o.color}28;color:${o.color}">${o.badge}</span>`;
+  }
+
+  function renderRow(t, { inlineRepo = false, highlightApproval = false, isChild = false, lastChild = false, ownerPrefix = false } = {}) {
+    const cls = ['row'];
+    if (t.id === selectedId) cls.push('sel');
+    if (t.tracked) cls.push('tracked');
+    if (t.dwell && !t.unread && !t.attn && t.status !== 'running') cls.push('dim');
+    if (isChild) cls.push('child');
+    if (lastChild) cls.push('last');
+    if (highlightApproval && t.attn) cls.push('approval');
+    const o = OWNERS.find(x => x.id === t.owner);
+    const repoTxt = ownerPrefix ? `${o.name}/${t.repo}` : t.repo;
+    const sub = inlineRepo ? `&lt;/&gt; ${repoTxt} · ${t.dwell ? 'dwell 3m' : t.meta}` : (t.dwell ? 'dwell 3m' : t.meta);
+    return `<button class="${cls.join(' ')}" data-tid="${t.id}">
+      <span class="r1"><span class="r-title">${t.title}</span>${glyph(t)}</span>
+      <span class="r2">${sub}</span>
+    </button>`;
+  }
+
+  function collapsedOwnersHtml(excludeOwnerIds = new Set()) {
+    let html = `<div class="sec sep"><span>Active</span></div>`;
+    for (const o of OWNERS) {
+      if (excludeOwnerIds.has(o.id)) continue;
+      html += `<div class="grp closed"><button class="grp-head">
+        <span>▸</span>${orgDot(o)}<span class="grp-name">${o.name}</span>
+        <span class="counts"><span>${o.total}</span></span>
+      </button></div>`;
+    }
+    return html;
+  }
+
+  function renderBands() {
+    const attnOwners = new Set(threads.filter(t => t.attn).map(t => t.owner));
+    const working = threads.filter(t => t.status === 'running' && !t.attn);
+    const review = threads.filter(t => t.unread && !t.attn && t.status !== 'running');
+    let html = '';
+
+    // 1. Needs Attention lifts whole owner!
+    if (attnOwners.size) {
+      html += `<div class="sec"><span>! Needs Attention</span></div>`;
+      for (const o of OWNERS) {
+        if (!attnOwners.has(o.id)) continue;
+        const rows = threads.filter(t => t.owner === o.id && t.status !== 'running' && !t.unread);
+        html += `<div class="grp"><button class="grp-head">
+          <span>▾</span>${orgDot(o)}<span class="grp-name">${o.name}</span>
+          <span class="counts">${badgeCounts(counts(rows))}</span>
+        </button>${rows.map(r => renderRow(r, { inlineRepo: true })).join('')}</div>`;
+      }
+    }
+
+    // 2. Working shelf
+    if (working.length) {
+      html += `<div class="sec ${attnOwners.size ? 'sep' : ''}"><span>◌ Working</span><span class="sec-cnt">${working.length}</span></div>`;
+      html += working.map(t => renderRow(t, { inlineRepo: true })).join('');
+    }
+
+    // 3. Review twins
+    const revOwners = OWNERS.filter(o => review.some(t => t.owner === o.id));
+    if (revOwners.length) {
+      html += `<div class="sec ${(attnOwners.size || working.length) ? 'sep' : ''}"><span>● Review</span></div>`;
+      for (const o of revOwners) {
+        const rows = review.filter(t => t.owner === o.id);
+        html += `<div class="grp"><button class="grp-head">
+          <span>▾</span>${orgDot(o)}<span class="grp-name">${o.name}</span>
+          <span class="counts">${badgeCounts(counts(rows))}</span>
+        </button>${rows.map(r => renderRow(r, { inlineRepo: true })).join('')}</div>`;
+      }
+    }
+
+    html += collapsedOwnersHtml(attnOwners);
+    $('sb-bands').innerHTML = html;
+  }
+
+  function renderShape2() {
+    // One flat native In Flight group with append-only seq slots + Captain tree inside!
+    const active = threads.filter(isInFlight).sort((a, b) => a.seq - b.seq);
+    const present = new Set(active.map(t => t.id));
+    const c = counts(active);
+    let rowsHtml = '';
+    for (const t of active) {
+      if (t.parent && present.has(t.parent)) continue;
+      rowsHtml += renderRow(t, { inlineRepo: true, highlightApproval: true });
+      const kids = active.filter(k => k.parent === t.id);
+      kids.forEach((k, i) => {
+        rowsHtml += renderRow(k, {
+          inlineRepo: true,
+          highlightApproval: true,
+          isChild: true,
+          lastChild: i === kids.length - 1,
+        });
+      });
+    }
+    const activitySvg = '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>';
+    let html = `<div class="grp">
+      <button class="grp-head">
+        <span>▾</span><span style="color:var(--muted-foreground)">${activitySvg}</span>
+        <span class="grp-name">In Flight</span>
+        <span class="counts">${badgeCounts(c)}<span>${active.length}</span></span>
+      </button>
+      ${rowsHtml || '<div style="padding:10px;text-align:center;font-size:10.5px;color:var(--muted-foreground)">All clear</div>'}
+    </div>`;
+    html += collapsedOwnersHtml();
+    $('sb-s2').innerHTML = html;
+  }
+
+  function renderShape1() {
+    // Unified In Flight Owner Twins above collapsed Active owners
+    const active = threads.filter(isInFlight).sort((a, b) => a.seq - b.seq);
+    const ownersWithActive = OWNERS.filter(o => active.some(t => t.owner === o.id));
+    const activitySm = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>';
+    let html = `<div class="sec">${activitySm}<span>In Flight</span><span class="sec-cnt">${active.length}</span></div>`;
+    for (const o of ownersWithActive) {
+      const rows = active.filter(t => t.owner === o.id);
+      const present = new Set(rows.map(t => t.id));
+      let inner = '';
+      for (const t of rows) {
+        if (t.parent && present.has(t.parent)) continue;
+        inner += renderRow(t, { inlineRepo: true, highlightApproval: true });
+        const kids = rows.filter(k => k.parent === t.id);
+        kids.forEach((k, i) => {
+          inner += renderRow(k, { inlineRepo: true, highlightApproval: true, isChild: true, lastChild: i === kids.length - 1 });
+        });
+      }
+      html += `<div class="grp">
+        <button class="grp-head">
+          <span>▾</span>${orgDot(o)}<span class="grp-name">${o.name}</span>
+          <span class="counts">${badgeCounts(counts(rows))}</span>
+        </button>${inner}
+      </div>`;
+    }
+    html += collapsedOwnersHtml();
+    $('sb-s1').innerHTML = html;
+  }
+
+  function measure(key, elId, resetBase) {
+    const el = $(elId).querySelector('.row[data-tid="t1"]');
+    const m = telemetry[key];
+    if (el) {
+      const y = Math.round(el.offsetTop + el.offsetHeight / 2);
+      if (resetBase || m.startY === null) {
+        m.startY = y; m.lastY = y; m.jumps = 0; m.maxDrift = 0;
+      } else {
+        const drift = Math.abs(y - m.startY);
+        if (drift > m.maxDrift) m.maxDrift = drift;
+        if (Math.abs(y - m.lastY) >= 4) m.jumps++;
+        m.lastY = y;
+      }
+    } else if (!resetBase && m.lastY !== null) {
+      // Disappeared into collapsed owner!
+      m.jumps++;
+      m.maxDrift = Math.max(m.maxDrift, 180);
+      m.lastY = null;
+    }
+    const jEl = $('j-' + key), dEl = $('d-' + key);
+    jEl.textContent = String(m.jumps);
+    jEl.className = 'stat-v ' + (m.jumps === 0 ? 'v-good' : m.jumps <= 2 ? 'v-warn' : 'v-bad');
+    dEl.textContent = m.maxDrift + 'px';
+    dEl.className = 'stat-v ' + (m.maxDrift === 0 ? 'v-good' : m.maxDrift <= 40 ? 'v-warn' : 'v-bad');
+  }
+
+  function render(resetBase = false) {
+    renderBands();
+    renderShape2();
+    renderShape1();
+    measure('bands', 'sb-bands', resetBase);
+    measure('s2', 'sb-s2', resetBase);
+    measure('s1', 'sb-s1', resetBase);
+  }
+
+  function ensureSeq(t) { if (!t.seq) t.seq = nextSeq++; }
+
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('.row[data-tid]');
+    if (!row) return;
+    const t = threads.find(x => x.id === row.dataset.tid);
+    if (!t) return;
+    selectedId = t.id;
+    if (t.attn) {
+      t.attn = false; t.status = 'running';
+      $('ticker').textContent = `Approved: ${t.title}`;
+    } else if (t.unread) {
+      t.unread = false; t.dwell = true;
+      $('ticker').textContent = `Read (held 3m): ${t.title}`;
+    } else {
+      $('ticker').textContent = `Focused: ${t.title}`;
+    }
+    render();
+  });
+
+  $('step-attn').addEventListener('click', () => {
+    const t = threads.find(x => x.id === 't1');
+    if (t.attn) { t.attn = false; t.status = 'running'; $('ticker').textContent = 'Approved t1 -> resumed'; }
+    else { t.attn = true; t.status = 'idle'; ensureSeq(t); $('ticker').textContent = '! Approval requested on t1'; }
+    render();
+  });
+
+  $('step-fin').addEventListener('click', () => {
+    for (const id of ['t1', 't3', 't4']) {
+      const t = threads.find(x => x.id === id);
+      t.status = 'idle'; t.attn = false; t.unread = true; t.dwell = false; ensureSeq(t);
+    }
+    $('ticker').textContent = '3 threads finished -> Review';
+    render();
+  });
+
+  $('step-reply').addEventListener('click', () => {
+    const t = threads.find(x => x.id === 't1');
+    t.unread = false; t.dwell = true; t.status = 'idle';
+    $('ticker').textContent = 'Read t1 (held in dwell)...';
+    render();
+    setTimeout(() => {
+      t.status = 'running'; t.dwell = false;
+      $('ticker').textContent = 'Replied on t1 -> Turn 2 running!';
+      render();
+    }, 900);
+  });
+
+  $('play').addEventListener('click', () => {
+    if (playing) { stop(); return; }
+    reset();
+    playing = true;
+    $('play').textContent = '⏸ Pause';
+    const seq = [
+      [700,  () => { const t = threads[0]; t.attn = true; t.status = 'idle'; $('ticker').textContent = 't=1s · ! Approval on Upgrade vite'; }],
+      [2100, () => { const t = threads[0]; t.attn = false; t.status = 'running'; $('ticker').textContent = 't=2s · Approved -> running'; }],
+      [3500, () => { threads[0].status = 'idle'; threads[0].unread = true; $('ticker').textContent = 't=4s · Upgrade vite finished'; }],
+      [4700, () => { threads[2].status = 'idle'; threads[2].unread = true; threads[3].status = 'idle'; threads[3].unread = true; $('ticker').textContent = 't=5s · 2 more threads finished'; }],
+      [6100, () => { threads[0].unread = false; threads[0].dwell = true; $('ticker').textContent = 't=6s · Clicked Upgrade vite (reading...)'; }],
+      [7600, () => { threads[0].status = 'running'; threads[0].dwell = false; $('ticker').textContent = 't=8s · Sent Turn 2 on Upgrade vite!'; }],
+      [9000, () => { threads[4].status = 'running'; ensureSeq(threads[4]); $('ticker').textContent = 't=9s · New demo-team thread started'; }],
+    ];
+    for (const [ms, fn] of seq) {
+      timers.push(setTimeout(() => { fn(); render(); }, ms));
+    }
+    timers.push(setTimeout(() => { stop(); $('ticker').textContent = 'Done · compare Row jumps & Max drift'; }, 9600));
+  });
+
+  $('reset').addEventListener('click', reset);
+  reset();
+})();
+</script>
+</body>
+</html>
