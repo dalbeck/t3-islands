@@ -2,11 +2,39 @@
 
 Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https://blog.jetbrains.com/platform/2025/12/meet-the-islands-theme-the-new-default-look-for-jetbrains-ides/). They style the desktop app and its web interface. Mobile keeps its existing appearance.
 
-## Install a theme
+## Install on a Mac
 
-Use a T3 CLI that supports `t3 theme set`. The [theme files](themes/) are ready to use. You can skip the build, Codex skill, and macOS helper.
+The full setup has two parts, and you need both. The themes set the look. The macOS helper groups threads by owner, connects parent threads to their children, and keeps the sidebar sections in order. Without the helper, those sidebar features are missing.
 
-**Already using automatic grouping?** Publishing a portable file under the same ID replaces your private theme. Follow the [local rebuild instructions](docs/sidebar.md#needs-attention-working-review-active-and-quiet) to keep your group rules.
+1. Open T3 Code from `/Applications`. The helper needs Node.js 24 and the `t3` command.
+2. Turn on **Settings → Labs → Thread groups**.
+3. Clone this repository and run setup from its root.
+
+```sh
+node skills/t3-islands/scripts/setup.mjs
+```
+
+Setup stops before changing anything if a requirement is missing, and says how to fix it. Otherwise it publishes all eight themes, installs the helper as a login item, and waits for it to connect. It ends with **The helper is connected and Islands is selected**.
+
+The helper files new threads into owner groups. To file the ungrouped threads you already have, add `--include-existing`. Pinned, snoozed, settled, and manually grouped threads stay where they are.
+
+**To update,** pull the latest version and run the same command. It keeps your groups, settings, and selected Islands theme. It replaces the eight published Islands themes and saves the previous copies under `~/.local/share/t3-islands/history/`.
+
+**To remove the helper,** run `node skills/t3-islands/scripts/launch-agent.mjs remove`. Your groups stay.
+
+### Installing with an AI agent
+
+Any coding agent can run the command above. It does not need the Codex skill. Give it this instruction:
+
+> Install T3 Islands on this Mac by following "Install on a Mac" in the README. Install the themes and the macOS helper. Finish only when setup reports that the helper is connected.
+
+**Agents:** on macOS, a request to install Islands means this full setup, unless the user asks for the theme only. If Thread groups is off, ask the user to turn it on. Do not edit T3's settings files.
+
+## Install only a theme
+
+Use this on Linux or Windows, or if you only want the look. You need a T3 CLI that supports `t3 theme set`. The [theme files](themes/) are ready to use.
+
+**Already running the helper?** Do not publish these files over your themes. They lack your group rules. Run setup again instead.
 
 Run these commands from the repository root to publish **Islands** and select it on this machine. This also changes the web interface served by this environment.
 
@@ -41,9 +69,9 @@ Each version starts with all 61 color roles for each appearance. Islands adjusts
 
 [The palette snapshot](src/t3-palettes.json) comes from [T3 Code’s theme definitions](https://github.com/pingdotgg/t3code/blob/d8e07759c18c99e2f090bab89ad9ce7f7225023e/packages/shared/src/themePalettes.ts) under [T3’s MIT license](src/T3-LICENSE.txt). Both modes for all six palettes were checked against Nightly 0.1.17-nightly.20261218.6418. The upstream palette source was identical in [Nightly 0.1.18-nightly.20261221.6587](https://github.com/pingdotgg/t3code/blob/e6cb4d2b65827c6501f672e31905e6acb7667c6a/packages/shared/src/themePalettes.ts). The files do not track future upstream palette edits automatically. To refresh them, copy the two T3 Code color maps and each built-in theme’s light and dark maps from the corresponding release, rebuild and republish under the same IDs.
 
-### Install all eight
+### Publish all eight without the helper
 
-This loop stops on the first error. If all files publish successfully, it leaves **Islands** selected.
+Setup already does this on a Mac. This loop stops on the first error. If all files publish successfully, it leaves **Islands** selected.
 
 ```sh
 for theme in "$PWD"/themes/islands-*.json "$PWD/themes/islands.json"; do
@@ -60,13 +88,13 @@ All eight themes prefer Inter for interface and prompt text, with T3’s bundled
 
 T3 renders the terminal separately. Choose **JetBrains Mono** as the code font and, if separate font settings are enabled, as the terminal font too. These native choices apply across themes. On a new machine, install [JetBrains Mono](https://www.jetbrains.com/lp/mono/) and optionally [Inter](https://github.com/google/fonts/tree/main/ofl/inter) before starting T3.
 
-## Optional tools
+## Guides
 
 | Goal | Guide |
 | --- | --- |
 | Adjust thread rows, keyboard shortcuts, or saved views | [Sidebar and tool windows](docs/sidebar.md#sidebar-and-tool-windows) |
 | See open and recently settled threads in a local board | [Install the Codex skill](docs/sidebar.md#use-the-islands-board-in-stock-t3) |
-| Group threads by owner and track parent threads on macOS | [Set up the login helper](docs/sidebar.md#automatic-grouping-and-captain-markers-on-macos) |
+| Learn what the macOS helper changes, or link two Macs | [Automatic grouping](docs/sidebar.md#automatic-grouping-and-captain-markers-on-macos) |
 | Explore proposed features with fictional data | [Offline design studies](docs/design.md#design-studies) |
 
 The board and private themes can contain real thread titles, project names, links, and identifiers. Keep `~/.local/share/t3-islands/` outside Git. Check screenshots for private details before sharing them.
@@ -108,9 +136,13 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 1. Set `release` in [version.mjs](skills/t3-islands/scripts/version.mjs) in the pull request that prepares the release.
 2. After it merges, tag that commit on `main` and publish a GitHub release with the eight files from `themes/`.
-3. In the notes, name the T3 Nightly you tested. Say whether to reinstall the helper, republish the themes, or both.
+3. In the notes, name the T3 Nightly you tested. Tell Mac users to rerun setup and everyone else to republish the theme files.
 
 ```sh
 git switch main && git pull
 gh release create v0.1.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.1.0 --generate-notes --draft
 ```
+
+## License
+
+[MIT](LICENSE). The T3 palettes stay under [T3's MIT license](src/T3-LICENSE.txt). GitHub and GitLab marks belong to their owners.

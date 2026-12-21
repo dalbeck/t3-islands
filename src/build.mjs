@@ -181,7 +181,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   mkdirSync(out, { recursive: true })
   let roles, groups, env, marks, sidebar
   if (local) {
-    env = JSON.parse(readFileSync(join(state, 'snapshot.json'), 'utf8')).env
+    // Setup writes the configuration. A board snapshot also names the environment.
+    const source = ['auto-config.json', 'snapshot.json'].find((file) => existsSync(join(state, file)))
+    if (!source) throw Error('This Mac is not set up yet. Run node skills/t3-islands/scripts/setup.mjs')
+    env = JSON.parse(readFileSync(join(state, source), 'utf8')).env
     const roleFile = join(state, 'captains.json')
     if (existsSync(roleFile)) {
       roles = JSON.parse(readFileSync(roleFile, 'utf8'))
@@ -208,7 +211,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         ? { mode: configMode }
         : undefined
     if (existsSync(join(state, 'marks.json'))) marks = JSON.parse(readFileSync(join(state, 'marks.json'), 'utf8'))
-    groups = JSON.parse(readFileSync(join(state, 'groups.json'), 'utf8'))
+    const groupFile = join(state, 'groups.json')
+    groups = existsSync(groupFile) ? JSON.parse(readFileSync(groupFile, 'utf8')) : {}
   }
   const themes = [
     ['islands', buildTheme(false)],

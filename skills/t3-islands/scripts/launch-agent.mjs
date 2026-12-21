@@ -7,9 +7,11 @@ import {
   writeFileSync,
   existsSync,
   rmSync,
+  accessSync,
+  constants,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { normalizeSidebarMode } from '../../../src/review.mjs'
@@ -28,6 +30,35 @@ export function hasPendingRestore(ledger = {}, config = {}) {
     ...Object.values(ledger.attention || {}),
     ...Object.values(ledger.quiet?.records || {}),
   ].some((v) => !v.skip)
+}
+
+export function findCommand(name, path = process.env.PATH ?? '') {
+  for (const dir of path.split(delimiter)) {
+    if (!dir.startsWith('/')) continue
+    try {
+      accessSync(join(dir, name), constants.X_OK)
+      return join(dir, name)
+    } catch {}
+  }
+}
+
+// Homebrew's unversioned paths survive an upgrade, but an old Node may sit
+// there. Fall back to the one running now, which the check has just used.
+export function pickNode(
+  candidates,
+  current = process.execPath,
+  version = (path) =>
+    execFileSync(path, ['--version'], { encoding: 'utf8', timeout: 5000 }),
+) {
+  return (
+    candidates.find((path) => {
+      try {
+        return parseInt(version(path).replace(/^v/, ''), 10) >= 24
+      } catch {
+        return false
+      }
+    }) ?? current
+  )
 }
 
 if (
@@ -61,16 +92,11 @@ if (
   else {
     if (action === 'install') {
       const config = join(root, 'auto-config.json')
-      const saved = existsSync(config) ? JSON.parse(readFileSync(config)) : null
-      const { env } = saved?.groupsOnly
-        ? saved
-        : JSON.parse(readFileSync(join(root, 'snapshot.json')))
-      if (!env || (saved && saved.env !== env))
-        throw Error('Wrong T3 environment')
-      if (!saved)
-        writeFileSync(config, JSON.stringify({ env, since: Date.now() }), {
-          flag: 'wx',
-        })
+      if (!existsSync(config))
+        throw Error(
+          'This Mac is not set up yet. Run node skills/t3-islands/scripts/setup.mjs',
+        )
+      // The check connects to T3 and refuses another environment's config.
       run(fileURLToPath(new URL('./watch.mjs', import.meta.url)))
     }
     const loaded = () => {
@@ -152,12 +178,23 @@ if (
         join(root, 'agent', 'version.json'),
         JSON.stringify({ version }) + '\n',
       )
-      const node = [
+      const node = pickNode([
         '/opt/homebrew/opt/node@24/bin/node',
         '/opt/homebrew/bin/node',
         '/usr/local/bin/node',
-        process.execPath,
-      ].find(existsSync)
+      ])
+      // launchd starts with a bare PATH, so name the folder that has t3.
+      const t3 = findCommand('t3')
+      const path = [
+        ...new Set([
+          dirname(node),
+          ...(t3 ? [dirname(t3)] : []),
+          '/opt/homebrew/bin',
+          '/usr/local/bin',
+          '/usr/bin',
+          '/bin',
+        ]),
+      ].join(':')
       const xml = (s) =>
         s
           .replaceAll('&', '&amp;')
@@ -169,7 +206,7 @@ if (
 <plist version="1.0"><dict>
 <key>Label</key><string>${label}</string>
 <key>ProgramArguments</key><array><string>${xml(node)}</string><string>${xml(join(bin, 'watch.mjs'))}</string><string>--managed</string></array>
-<key>EnvironmentVariables</key><dict><key>PATH</key><string>${xml(dirname(node))}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>${xml(path)}</string></dict>
 <key>KeepAlive</key><true/>
 <key>ThrottleInterval</key><integer>30</integer>
 <key>ProcessType</key><string>Background</string>

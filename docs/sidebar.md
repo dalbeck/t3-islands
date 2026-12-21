@@ -8,7 +8,7 @@ Use the [board](#use-the-islands-board-in-stock-t3) for a read-only snapshot. Th
 
 ## Use the Islands board in stock T3
 
-The [T3 Islands skill](../skills/t3-islands/SKILL.md) uses the local Codex agent and T3’s project and thread tools. The theme and skill can be installed independently. To install the skill from this checkout on macOS, run the following once.
+The board needs Codex. The [T3 Islands skill](../skills/t3-islands/SKILL.md) uses the local Codex agent and T3’s project and thread tools. The themes and the macOS helper do not need it. [Setup](../README.md#install-on-a-mac) works from any agent or a terminal. To install the skill from this checkout on macOS, run the following once.
 
 ```sh
 mkdir -p "$HOME/.codex/skills"
@@ -23,7 +23,7 @@ fi
 - Ask **$t3-islands refresh my board** for a read-only snapshot. Choose any combination of owners, narrow to one project, search titles or show quarterbacks. Owner counts cover all available projects. Card counts reflect the current filters. Each linked title uses T3’s supplied thread URL. The desktop app must handle the URL for navigation to work.
 - **Doing** includes running and waiting threads. **Review** includes input requests and completed runs awaiting triage. **Done** contains settled threads updated in the last seven days. The history limit is 1,200 settled entries. Other states appear above the columns. A cancelled run can be settled, so the board also shows the outcome.
 - Expand a quarterback to see its children within the snapshot. The board recognizes subagents and delegated children in this environment. Ordinary forks, monitors and background commands do not imply supervision.
-- Ask **$t3-islands sync logos and ownership groups** to apply native metadata. This full sync is on demand. The optional Mac helper below handles new thread assignments independently. It skips existing logo overrides and puts loose threads without a project or confirmed owner into **Other**. If a project later gains a recognized owner, the next group sync can move it from the managed Other group into its owner group. Manual groups stay intact. The sync leaves thread titles alone.
+- Ask **$t3-islands sync logos and ownership groups** to apply native metadata. This full sync is on demand. The Mac helper below handles new thread assignments independently. It skips existing logo overrides and puts loose threads without a project or confirmed owner into **Other**. If a project later gains a recognized owner, the next group sync can move it from the managed Other group into its owner group. Manual groups stay intact. The sync leaves thread titles alone.
 - The board uses the official [GitHub Invertocat](https://brand.github.com/foundations/logo) in [GitHub green](https://brand.github.com/foundations/color) and the full-color [GitLab Tanuki](https://about.gitlab.com/press/press-kit/). The paths in [providers.json](../src/providers.json) come from the GitHub logo kit and the GitLab press SVG. The marks identify the hosting providers. They remain the property of their respective owners.
 - Islands styles the native GitHub and GitLab group symbols and bolds the adjacent owner name. It uses GitHub’s vector path and a CSS rendering of GitLab’s colored facets. Other groups keep their existing appearance. The installed private themes also show owner images in group headers. Organization images appear on projects and board cards. GitLab projects use the nearest accessible group avatar. GitHub personal accounts keep their existing project icon.
 
@@ -35,7 +35,7 @@ For rollback, ask the skill to inspect the corresponding local journal and undo 
 
 ## Automatic grouping and captain markers on macOS
 
-The optional [local helper](../skills/t3-islands/scripts/watch.mjs) subscribes to T3’s sidebar events. It runs in your Mac login session, uses no AI turns, and leaves the T3 app and updater untouched. It targets the installed T3 orchestration protocol v2. It checks the environment ID and version before connecting and stops processing unknown event formats. A protocol change in a future Nightly could require a helper update.
+The [local helper](../skills/t3-islands/scripts/watch.mjs) subscribes to T3’s sidebar events. It runs in your Mac login session, uses no AI turns, and leaves the T3 app and updater untouched. It targets the installed T3 orchestration protocol v2. It checks the environment ID and version before connecting and stops processing unknown event formats. A protocol change in a future Nightly could require a helper update.
 
 New top-level threads stay eligible for Working through their first run. Islands then files eligible threads by GitHub owner or top-level GitLab group, using the same owner overrides and Other group as manual sync. Manual groups, pins, snoozes, settled rows and subagents are excluded. The installation date limits initial filing only. Newly created owner groups automatically get Review sorting on the selected Islands palette.
 
@@ -52,7 +52,7 @@ For a fresh grouping-only installation, use a private directory at `~/.local/sha
 - In `groups.json`, key the selected owner definitions by `<linked-environment-id>/<host>/<owner>` and Other by `<linked-environment-id>/other`. Reuse each group object exactly. Only share definitions for groups that belong on both Macs. Independently created groups do not automatically share IDs.
 - In `auto-config.json`, set `env` to the linked Mac’s local T3 environment ID, `since` to the installation time in Unix milliseconds, `groupsOnly` to `true` and `quietGroup` to the shared Quiet group object from the original helper’s `auto-history.json` under `quiet.group`. Leave snapshots, journals, tokens and private themes on their respective devices.
 
-From the checkout on the linked Mac, run `node skills/t3-islands/scripts/watch.mjs --managed --check`, then use the install and check commands below. Confirm `groupsOnly` is true in the connected status. Existing threads stay in their groups for at least a week before becoming eligible for Quiet. A later visit or run restarts that thread’s seven days. Preserve the installation timestamp on upgrades. When using a version-specific Node path, reinstall the helper before removing that Node version.
+From the checkout on the linked Mac, run `node skills/t3-islands/scripts/watch.mjs --managed --check`, then use the install and check commands below. Confirm `groupsOnly` is true in the connected status. Existing threads stay in their groups for at least a week before becoming eligible for Quiet. A later visit or run restarts that thread’s seven days. Preserve the installation timestamp on upgrades. If the login entry uses a version-specific Node path, reinstall the helper before removing that Node version.
 
 T3 excludes grouped rows from its native Working shelf. The [Working helper](../skills/t3-islands/scripts/working.mjs) temporarily removes a running thread from an exact, unchanged Islands-managed group, including Other. It records the original membership in private `auto-history.json` before the change. When the thread stops running, including when it waits for input, the helper restores the membership only if the thread remains ungrouped. A manual regroup takes precedence. Both writes check the current group. Only the running row moves. The helper recovers outstanding memberships on reconnect and attempts to return them before uninstalling. Keep Working enabled in the client to see the shelf. Hiding a client-side shelf does not turn off the helper.
 
@@ -90,17 +90,30 @@ The helper validates all eight palettes and keeps private snapshots in `~/.local
 
 ### Installation
 
-Use Node.js 24 and the T3 desktop CLI. For a full installation, enable **Settings → Labs → Thread groups** and complete the group sync above. Ask the skill to refresh and publish the private Islands themes, then restore your selected theme. For a grouping-only installation, follow the linked Mac instructions above instead.
-
-The install command starts a background process at login. It can move eligible threads between groups. Review the [skill instructions](../skills/t3-islands/SKILL.md) before enabling it.
+Use the one-command [setup in the README](../README.md#install-on-a-mac), both for a first installation and for updates. For a grouping-only installation, create the two files described above first. Setup then leaves themes alone on that Mac.
 
 ```sh
-node skills/t3-islands/scripts/launch-agent.mjs install
+node skills/t3-islands/scripts/setup.mjs
+```
+
+Setup starts a background process at login. It can move eligible threads between groups. A first installation starts with threads created from then on. `--include-existing` clears that start date, so older ungrouped threads are filed too. It also considers threads you removed from a group before installing the helper.
+
+To see each part, run a check or read the status file.
+
+```sh
 node skills/t3-islands/scripts/launch-agent.mjs check
 cat ~/.local/share/t3-islands/auto-status.json
 ```
 
-The check makes a separate read-only connection. The status file reports the Islands version, background connection, assignment count, captain and family counts and last theme check. An exact release shows a plain version such as `0.1.0`. A copy installed from any other commit adds the commit, as in `0.1.0+738e512`, and `.dirty` if the checkout had uncommitted changes. Compare `version` on each linked Mac to see which one needs an update. The helper uses a private copy of its scripts under `~/.local/share/t3-islands/agent/`. Rerun install to update the copy. To stop it and remove its login entry while keeping existing groups, run `node skills/t3-islands/scripts/launch-agent.mjs remove`.
+| Problem | What to do |
+| --- | --- |
+| Threads are not grouped | Turn on **Settings → Labs → Thread groups** and run setup again |
+| `state` stays at `waiting for T3` | Open T3 Code. The helper retries every 30 seconds |
+| `compatibility` lists `themes` | A published Islands theme is missing or lacks the group rules. Run setup again |
+| `compatibility` lists anything else | T3 changed something the helper depends on. Look for a newer version of Islands |
+| `t3` moved or Node.js was upgraded | Run setup again to update the paths in the login entry |
+
+The check makes a separate read-only connection. The status file reports the Islands version, background connection, assignment count, captain and family counts and last theme check. An exact release shows a plain version such as `0.1.0`. A copy installed from any other commit adds the commit, as in `0.1.0+738e512`, and `.dirty` if the checkout had uncommitted changes. Compare `version` on each linked Mac to see which one needs an update. The helper uses a private copy of its scripts under `~/.local/share/t3-islands/agent/`. Rerun setup to update the copy. To stop it and remove its login entry while keeping existing groups, run `node skills/t3-islands/scripts/launch-agent.mjs remove`.
 
 The T3 connection uses only the local loopback server. Avatar resolution separately contacts GitHub, GitHub’s avatar host and configured GitLab hosts with the repository owner or namespace. The helper requests short-lived T3 CLI sessions scoped to `orchestration:read` and `orchestration:operate` and revokes them on clean disconnect. These scopes permit more operations than the helper uses. The sidebar feed can include message previews. The helper discards them and saves only local theme and grouping information, IDs and timestamps. It does not save bearer tokens. The login entry restarts the client when the server returns. It catches up on eligible threads created since installation, including while it was offline.
 
@@ -153,7 +166,7 @@ The wide **Environment** field also shows short, monochrome details in the insta
 
 The helper checks eligibility on sidebar events and its regular connection heartbeat. Run `node skills/t3-islands/scripts/launch-agent.mjs check` to preview counts without applying changes. The original memberships and Quiet group ID stay in private `auto-history.json`. Removing the helper restores its visible temporary memberships. The native group remains available across themes. Its bottom placement and repository headings come from the installed Islands variants.
 
-The portable themes handle loose threads and collapsed groups. For expanded groups, the installed copies use local group IDs to match each header and its members. The login helper refreshes newly synced groups automatically. For a manual rebuild, run `node src/build.mjs --local` in this checkout and republish the resulting themes from `~/.local/share/t3-islands/themes/` with their original IDs. This also compacts the portable part of each theme, which the helper leaves as it finds it. Avoid replacing them with the portable copies if you want expanded groups to move together. Only the local builds contain those IDs.
+The portable themes handle loose threads and collapsed groups. For expanded groups, the installed copies use local group IDs to match each header and its members. The login helper refreshes newly synced groups automatically. To rebuild them, run setup again. This also compacts the portable part of each theme, which the helper leaves as it finds it. Avoid replacing them with the portable copies if you want expanded groups to move together. Only the local builds contain those IDs.
 
 After a Nightly update, verify the shelf row attributes, the unread check mask, flex container and provider SVG classes. Test the shelf both expanded and collapsed. If a selector changes, the app may fall back to its original layout and symbols.
 
