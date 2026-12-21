@@ -1472,3 +1472,44 @@ test('linked bridge validates IDs before saving repo-less In Flight rows', async
   assert.ok(saved.includes(uuid(1)))
   assert.ok(!saved.includes('invalid ID'))
 })
+
+test('settlement restores the recorded group without touching unrelated history', () => {
+  const settled = (n, extra = {}) =>
+    threadFor({
+      id: uuid(n),
+      group: IN_FLIGHT_GROUP,
+      settledAt: '2026-01-01T00:00:00Z',
+      ...extra,
+    })
+  const rows = [
+    settled(1),
+    settled(2, { settledOverride: 'settled', settledAt: null }),
+    settled(3, { archivedAt: '2026-01-02T00:00:00Z' }),
+    settled(4, { deletedAt: '2026-01-02T00:00:00Z' }),
+    settled(5, { group: ownerB }),
+    settled(6),
+    settled(7),
+    settled(8),
+  ]
+  const threads = new Map(rows.map((t) => [t.id, t]))
+  const records = Object.fromEntries(
+    rows.slice(0, 7).map((t) => [t.id, { group: ownerA, placed: true }]),
+  )
+  records[uuid(2)] = { group: null, placed: false }
+  records[uuid(6)] = { skip: true }
+  const plan = inFlightPlan({
+    env,
+    groups,
+    threads,
+    projects,
+    records,
+    mode: 'inflight',
+    awaitingEcho: new Map([[uuid(7), { kind: 'inFlight', enter: true }]]),
+  })
+  assert.deepEqual(plan.moves, [
+    { id: uuid(1), before: IN_FLIGHT_GROUP, after: ownerA, enter: false },
+    { id: uuid(2), before: IN_FLIGHT_GROUP, after: null, enter: false },
+  ])
+  assert.equal(records[uuid(5)], undefined)
+  assert.ok(records[uuid(1)].placed)
+})

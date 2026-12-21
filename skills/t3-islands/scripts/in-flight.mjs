@@ -311,8 +311,26 @@ export function inFlightPlan({
   }
 
   for (const t of threads.values()) {
-    if (t.closed || !threadID.test(t.id)) continue
-    if (isBlockedElsewhere(t.id)) continue
+    if (!threadID.test(t.id) || isBlockedElsewhere(t.id)) continue
+    // Settlement can happen before the read dwell ends. T3 keeps the group
+    // across shelves, so return the thread without changing its settled state.
+    if (t.closed) {
+      const saved = records[t.id]
+      if (!t.settled || !saved || saved.skip) continue
+      if (!sameGroup(t.group, IN_FLIGHT_GROUP)) {
+        delete records[t.id]
+        continue
+      }
+      const seen = saved.group && byGroupId.get(saved.group.id)
+      if (seen !== CONFLICT)
+        moves.push({
+          id: t.id,
+          before: IN_FLIGHT_GROUP,
+          after: seen || saved.group || null,
+          enter: false,
+        })
+      continue
+    }
 
     const active = activeInFlight(t, now)
     if (
