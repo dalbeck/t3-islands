@@ -61,7 +61,9 @@ import {
   warn,
 } from './compatibility.mjs'
 import { recoverThemes } from './recovery.mjs'
+import { currentVersion } from './version.mjs'
 process.umask(0o077)
+const version = currentVersion()
 const root = join(homedir(), '.local/share/t3-islands')
 const file = (name) => join(root, name + '.json')
 const read = (name, fallback) =>
@@ -229,6 +231,7 @@ let linked
 const report = (state) => {
   if (!check)
     save('auto-status', {
+      version,
       state,
       groupsOnly,
       sidebarMode,
@@ -1072,7 +1075,7 @@ function listen(ws, lookup, origin) {
       if (groupsOnly && (!allowed.groups || !allowed.families))
         return close(true)
       console.log(
-        'Connected to T3 v2.',
+        'Islands ' + version + ' connected to T3 v2.',
         'mode ' + sidebarMode + ',',
         projects.size,
         'projects,',
