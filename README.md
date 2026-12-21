@@ -86,6 +86,8 @@ node --test src/*.test.mjs skills/t3-islands/scripts/*.test.mjs
 
 Include regenerated files under `themes/` with the source changes. Review `git diff -- themes/` for unexpected changes. The `--local` build writes private files outside this checkout.
 
+Every pull request runs [the same tests](.github/workflows/test.yml) and fails if the files under `themes/` are out of date.
+
 ### Test a theme in isolation
 
 Use a temporary T3 data directory to try file imports and switch by ID. The final command should report `islands-tinted`.
@@ -99,3 +101,16 @@ t3 theme show --base-dir "$test_dir"
 ```
 
 For visual changes, check both appearances and describe what you tested in the PR. See the [compatibility checklist](docs/design.md#compatibility-checks) for Nightly updates.
+
+### Release
+
+Release when there is something worth installing. Versions stay at `0.x`: raise the middle number for new behavior and the last one for fixes.
+
+1. Set `release` in [version.mjs](skills/t3-islands/scripts/version.mjs) in the pull request that prepares the release.
+2. After it merges, tag that commit on `main` and publish a GitHub release with the eight files from `themes/`.
+3. In the notes, name the T3 Nightly you tested. Say whether to reinstall the helper, republish the themes, or both.
+
+```sh
+git switch main && git pull
+gh release create v0.1.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.1.0 --generate-notes --draft
+```

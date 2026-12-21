@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { normalizeSidebarMode } from '../../../src/review.mjs'
+import { describe } from './version.mjs'
 
 export function hasPendingRestore(ledger = {}, config = {}) {
   if (
@@ -143,8 +144,14 @@ if (
         'project-branding.mjs',
         'compatibility.mjs',
         'recovery.mjs',
+        'version.mjs',
       ])
         copyFileSync(new URL(f, import.meta.url), join(bin, f))
+      const version = describe()
+      writeFileSync(
+        join(root, 'agent', 'version.json'),
+        JSON.stringify({ version }) + '\n',
+      )
       const node = [
         '/opt/homebrew/opt/node@24/bin/node',
         '/opt/homebrew/bin/node',
@@ -170,7 +177,7 @@ if (
       )
       execFileSync('/usr/bin/plutil', ['-lint', plist])
       ctl('bootstrap', domain, plist)
-      console.log('Installed automatic grouping')
+      console.log('Installed automatic grouping, Islands ' + version)
     }
   }
 }
