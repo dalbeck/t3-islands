@@ -132,6 +132,30 @@ export function sidebarSignals(threads, parents, mode = 'bands') {
 const list = '[data-slot="sidebar"] ul[role="presentation"]'
 const active = 'li[data-sidebar-section="active"]'
 const signal = '.text-success-foreground mask > path[d="m7.5 12 3 3 6-6"]'
+const rail = 'span.start-3[aria-hidden="true"]'
+
+// Keep T3's elbow on the shield axis. Its native height already meets the
+// title baseline. Draw a stem only for a following child.
+export const childRail = `
+  > ${rail} {
+    inset-inline-start: .75rem;
+    inset-block-start: -1px;
+    > span.inset-y-0 { opacity: 0; }
+    > span:last-child {
+      inline-size: 2.125rem;
+      border-end-start-radius: .375rem;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inline-size: 1px;
+      background: currentColor;
+    }
+  }`
+
+// With `sharedRails`, the caller draws the shield and child rails once for
+// all families, and each family only decides whether its own rails show.
 export function familyCSS(
   env,
   families,
@@ -139,6 +163,7 @@ export function familyCSS(
   repos,
   mode = 'bands',
   minSlots = 0,
+  sharedRails = false,
 ) {
   if (!families.length && !repos) return ''
   const stableOrder = mode !== 'bands'
@@ -221,14 +246,16 @@ export function familyCSS(
       ? list + ':has(> li > ' + toggle + '[aria-expanded="true"])'
       : list + ':is(' + gates.join(',') + ')'
     if (items) {
-      repoScopes.push(scope + ' > ' + member)
+      repoScopes.push(scope.replace(list, '&') + ' > ' + member)
+      const { members, rows } = blockCSS(items, ref, member, mode)
       rules.push(`
-${scope} > li:has(> ${toggle}) ~ li { ${offset}: ${2 * stride}; }
 ${scope} {
+  > li:has(> ${toggle}) ~ li { ${offset}: ${2 * stride}; }
   > ${member} {
     order: calc(var(--review-base, var(--branch-base) - ${2 * stride - 1}) + var(--repo-slot, ${2 * stride - 1})) !important;
+    ${members}
   }
-  ${blockCSS(items, ref, member, mode)}
+  ${rows}
 }`)
     } else {
       rules.push(`
@@ -263,38 +290,19 @@ ${scope} {
         c = active + ':is(' + children.map(ref).join(',') + ')'
       const any = ':is(' + p + ',' + c + ')'
       const review = ':has(> ' + any + ' ' + row + ' ' + signal + ')'
-      const last = 'li:nth-last-child(1 of ' + c + ':has(' + row + '))'
+      // Repository blocks already sort whole families.
+      const slot = (n) => (items ? '' : `--branch-slot: ${n} !important;`)
       rules.push(`
 ${list}${gates[i]} {
   > ${p} {
     --islands-family-rail: visible;
-    --branch-slot: ${stride + 2 * i} !important;
+    ${slot(stride + 2 * i)}
   }
   > ${c}:has(${row}) {
     --islands-family-rail: visible;
-    --branch-slot: ${stride + 2 * i + 1} !important;
-    padding-inline-start: 2.75rem;
-    /* Keep T3's elbow on the shield axis. Its native height already
-       meets the title baseline. Draw a stem only for a following child. */
-    > span.start-3[aria-hidden="true"] {
-      inset-inline-start: .75rem;
-      inset-block-start: -1px;
-      > span.inset-y-0 { opacity: 0; }
-      > span:last-child {
-        inline-size: 2.125rem;
-        border-end-start-radius: .375rem;
-      }
-      &::before {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inline-size: 1px;
-        background: currentColor;
-      }
-    }
-  }
-  > ${last} > span.start-3[aria-hidden="true"]::before {
-    content: none !important;
+    ${slot(stride + 2 * i + 1)}
+    padding-inline-start: 2.75rem;${sharedRails ? '' : childRail}
+    &:nth-last-child(1 of &) > ${rail}::before { content: none !important; }
   }
   ${
     items || stableOrder
@@ -326,7 +334,7 @@ ${list} { --islands-stride: ${stride}; }
   --branch-base: calc(${offsets.join(' + ')});
   order: var(--branch-base);
 }
-${repoScopes.length ? repoScopes.join(',\n') + ' {' + headingCSS + '}' : ''}
+${repoScopes.length ? `${list} {\n  ${repoScopes.join(',\n  ')} {${headingCSS}}\n}` : ''}
 ${rules.join('\n')}
 ${shield && leaders.length ? leaders.join(',\n') + ' {' + shield + '}' : ''}${inline}`
 }

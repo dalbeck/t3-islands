@@ -55,11 +55,11 @@ test('Needs Attention promotes managed groups once and skips excluded and manual
   assert.deepEqual(state, { groups: [group.id], loose: [id(10)] })
   const base = markOwners(reviewCSS(), reviewCSS())
   const css = ownerStyles(base, env, groups, {}, [group.id], state)
-  assert.match(css, /content: "Needs Attention"/)
-  assert.match(css, /order: -5000/)
-  assert.match(css, /--review-base: calc\(-3000/)
-  assert.match(css, /max-inline-size: var\(--islands-machine-width,0px\)/)
-  const reviewing = css.slice(0, css.indexOf('content: "Review"'))
+  assert.match(css, /content:"Needs Attention"/)
+  assert.match(css, /order:-5000/)
+  assert.match(css, /--review-base:calc\(-3000/)
+  assert.match(css, /max-inline-size:var\(--islands-machine-width,0px\)/)
+  const reviewing = css.slice(0, css.indexOf('content:"Review"'))
   assert.ok(
     reviewing.includes(
       ':not([data-sidebar-row="group:active:' + group.id + '"])',
@@ -78,4 +78,14 @@ test('Needs Attention promotes managed groups once and skips excluded and manual
     () => ownerStyles(base, env, groups, {}, [], { loose: ['bad'] }),
     /Invalid request ID/,
   )
+})
+
+test('Other uses a neutral tint without touching any owner group', () => {
+  const other = { id: id(3), name: 'Other' }
+  const base = markOwners(reviewCSS(), reviewCSS())
+  assert.doesNotMatch(ownerStyles(base, env, groups), /lucide-folder/)
+  const css = ownerStyles(base, env, { ...groups, [env + '/other']: other })
+  const rule = css.slice(0, css.indexOf('lucide-folder')).split('}').slice(-4).join('}')
+  assert.ok(rule.includes('group:active:' + other.id))
+  assert.ok(!rule.includes('group:active:' + group.id))
 })

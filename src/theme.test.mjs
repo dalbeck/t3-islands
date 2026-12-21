@@ -228,7 +228,7 @@ test('Review gives each managed group three consecutive slots and one divider be
       const toggle = 'button[data-sidebar-row="group:active:' + id + '"]'
       const member = '[data-sidebar-parent="group:active:' + id + '"]'
       const row = 'li[data-thread-item][data-sidebar-section="active"]'
-      assert.ok(css.includes('li:has(> ' + toggle + ') ~ li {\n  --islands-group-' + index + ': 3;'))
+      assert.ok(css.includes('li:has(> ' + toggle + ') {\n  &, & ~ li { --islands-group-' + index + ': 3; }'))
       assert.ok(css.includes('li:has(> ' + toggle + ') {\n    order: var(--islands-group-order)'))
       assert.ok(css.includes(row + ':has(' + member + ' .text-success-foreground mask > path'))
       assert.ok(css.includes('li:nth-child(1 of ' + row + ':has(' + member + '):not(:has('))

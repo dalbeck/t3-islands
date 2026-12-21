@@ -79,6 +79,20 @@ function runDetails(t) {
   return { runStarted }
 }
 
+// A finished run can still wait on work it started, such as an awaited PR
+// watch. T3 then lists the thread as waiting while the feed says completed.
+// Mirror its rule: a plain command or monitor does not hold the thread open.
+function heldOpen(t) {
+  return (
+    t.status !== 'failed' &&
+    !!t.pendingBackgroundTasks?.some(
+      (task) =>
+        task.awaited === true ||
+        ['subagent', 'background_task'].includes(task.kind),
+    )
+  )
+}
+
 const worktreeCache = new Map()
 const scratchPattern = /(?:^|\/)\.t3[^/]*\/scratch(?:\/|$)/i
 const worktreeSuffix = /-([a-f0-9]{10})([a-f0-9]{6})$/i
@@ -174,6 +188,7 @@ export function threadFor(t) {
     unread,
     unreadSince: unread ? completed : undefined,
     unreadFailureUntil,
+    held: heldOpen(t),
     busy: !!t.activeRunId || active.includes(t.status),
     status: t.status,
     pending: [],

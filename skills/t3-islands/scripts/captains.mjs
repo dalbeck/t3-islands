@@ -2,14 +2,17 @@ import { detailCSS } from './indicators.mjs'
 // Only opaque thread IDs go into the private CSS. Never use title text as a selector.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
-import { inFlightCoreCSS, inFlightDetailCSS } from './in-flight.mjs'
-import { quietCSS } from './quiet.mjs'
 import {
-  compactRules,
-  normalizeSidebarMode,
-  ownerStyleShared,
-} from '../../../src/review.mjs'
-import { familyCSS, groupID, threadID } from './families.mjs'
+  inFlightCoreCSS,
+  inFlightDetailCSS,
+  inFlightLastRail,
+  inFlightRail,
+  inFlightRowCSS,
+} from './in-flight.mjs'
+import { quietCSS } from './quiet.mjs'
+import { packer, shortRefLength } from './compact.mjs'
+import { normalizeSidebarMode, ownerStyleShared } from '../../../src/review.mjs'
+import { childRail, familyCSS, groupID, threadID } from './families.mjs'
 import { minReposLength, ownerCountCSS } from './repositories.mjs'
 import { join } from 'node:path'
 
@@ -157,6 +160,58 @@ function approvalCSS(env, ids = []) {
 }`
 }
 
+// The managed owner block hides every rail in a local active row until its
+// family opts in with --islands-family-rail. So one ungated copy of the shield
+// and of each branch shape serves all families: a row without a visible family
+// carries it unseen. Keep the same visibility rule here to never depend on
+// the owner block, which can be reduced under a tight budget.
+function railCSS(env, families, inFlight) {
+  const nested = inFlight?.families ?? []
+  const captains = [...families, ...nested].map((f) => f.parent)
+  if (!captains.length) return ''
+  if (!groupID.test(env)) throw Error('Invalid family scope')
+  const is = (ids) =>
+    `:is(${ids.map((id) => `[data-thread-item="${env}:${id}"]`).join(',')})`
+  const inside = nested.length
+    ? `:has([data-sidebar-parent="group:active:${inFlight.id}"])`
+    : ''
+  return `
+[data-slot="sidebar"] li[data-sidebar-section="active"][data-thread-item^="${env}:"] {
+  > span.start-3[aria-hidden="true"] { visibility: var(--islands-family-rail, hidden); }
+  &${is(captains)} {${marker}}
+  &:not(${is(captains)}) {
+    ${families.length ? `&${inside && `:not(${inside})`} {${childRail}}` : ''}
+    ${inside && `&${inside} {${inFlightRail}
+      &${is(nested.map((f) => f.children.at(-1)))} {${inFlightLastRail}}
+    }`}
+  }
+}`
+}
+
+// Every thread the generated rules can mention, as "environment:thread". The
+// helper adds the endings it saw on more than one row in the whole sidebar.
+function knownThreads(env, ...facts) {
+  const keys = new Set()
+  const add = (value) => {
+    if (threadID.test(value)) keys.add(env + ':' + value)
+    else if (groupID.test(value.slice(0, 36)) && value[36] === ':')
+      keys.add(value)
+  }
+  const visit = (value) => {
+    if (typeof value === 'string') add(value)
+    else if (Array.isArray(value)) value.forEach(visit)
+    else if (value?.environmentId && value.threadId)
+      keys.add(value.environmentId + ':' + value.threadId)
+    else if (value && typeof value === 'object')
+      for (const [key, item] of Object.entries(value)) {
+        add(key)
+        visit(item)
+      }
+  }
+  facts.forEach(visit)
+  return keys
+}
+
 export function captainThemeCompiler(env, families = [], sidebar, owners) {
   const mode = normalizeSidebarMode(sidebar?.mode)
   const inFlightLayout = mode === 'inflight' ? sidebar?.inFlight : undefined
@@ -164,6 +219,9 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
     inFlightLayout?.id ||
     (mode === 'inflight' ? sidebar?.inFlightGroup : undefined)
   const inFlightSlotCount = inFlightLayout?.items?.length || 0
+  const packRules = owners
+    ? packer(knownThreads(env, families, sidebar), sidebar?.sharedSuffixes)
+    : undefined
   const sharedOwners = owners
     ? ownerStyleShared(
         env,
@@ -176,6 +234,7 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
         {
           mode,
           inFlightID: inFlightId,
+          pack: packRules,
         },
       )
     : null
@@ -185,18 +244,24 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
     : undefined
   // Split structural CSS into explicit fallback tiers and keep optional status
   // overlays separate so status growth can never displace headings or In Flight.
-  const pack = (rules) => (rules ? (owners ? compactRules(rules) : rules) : '')
+  const pack = (rules) => (rules && packRules ? packRules(rules) : rules || '')
   const packedQuiet = pack(quietCSS(sidebar?.quiet))
   const packedMarkers = pack(splitMarkers(env, sidebar, mode))
   const packedInFlightCore = inFlightId
     ? pack(inFlightCoreCSS(inFlightId, inFlightSlotCount + 1))
     : ''
   const packedInFlightDetail = inFlightLayout
-    ? pack(inFlightDetailCSS(env, inFlightLayout, marker))
+    ? pack(inFlightDetailCSS(env, inFlightLayout, owners ? '' : marker, !!owners))
     : ''
+  // Managed themes draw all shields and rails once. See railCSS.
+  const rails = (fams) =>
+    owners ? pack(railCSS(env, fams, inFlightLayout)) : ''
   const packedSplit =
     packedQuiet + packedMarkers + packedInFlightCore + packedInFlightDetail
-  const packedDetails = pack(detailCSS(env, sidebar))
+  const packedAlone = rails([]) + packedSplit
+  const packedDetails = pack(
+    detailCSS(env, sidebar) + inFlightRowCSS(inFlightId),
+  )
   const packedCounts = pack(ownerCountCSS(repos?.totals, groupID, mode))
   const packedApprovals =
     mode === 'inflight'
@@ -225,7 +290,14 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
     ? families.filter((f) => f.group !== inFlightId)
     : families
   const minRepoBytes = repos
-    ? minReposLength(env, repos, groupID, threadID, mode)
+    ? minReposLength(
+        env,
+        repos,
+        groupID,
+        threadID,
+        mode,
+        owners ? shortRefLength : undefined,
+      )
     : 0
   let repoItemCount = 0
   if (repos?.blocks) {
@@ -234,10 +306,19 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
   let cachedFamRepos
   let cachedFamPlain
   const famSliceCache = new Map()
-  const getFamRepos = () =>
-    (cachedFamRepos ??= pack(
-      familyCSS(env, ownerFamilies, marker, repos, mode, inFlightSlotCount),
-    ))
+  const familyRules = (fams, repos) =>
+    pack(
+      familyCSS(
+        env,
+        fams,
+        owners ? '' : marker,
+        repos,
+        mode,
+        inFlightSlotCount,
+        !!owners,
+      ),
+    ) + rails(fams)
+  const getFamRepos = () => (cachedFamRepos ??= familyRules(ownerFamilies, repos))
   const getFamPlain = () => {
     if (cachedFamPlain === undefined) {
       const plain = {
@@ -247,25 +328,14 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
           items: items.map(({ activity, ...item }) => item),
         })),
       }
-      cachedFamPlain = pack(
-        familyCSS(env, ownerFamilies, marker, plain, mode, inFlightSlotCount),
-      )
+      cachedFamPlain = familyRules(ownerFamilies, plain)
     }
     return cachedFamPlain
   }
   const getFamSlice = (i) => {
     let packed = famSliceCache.get(i)
     if (packed === undefined) {
-      packed = pack(
-        familyCSS(
-          env,
-          i ? ownerFamilies.slice(i) : ownerFamilies,
-          marker,
-          undefined,
-          mode,
-          inFlightSlotCount,
-        ),
-      )
+      packed = familyRules(i ? ownerFamilies.slice(i) : ownerFamilies)
       famSliceCache.set(i, packed)
     }
     return packed
@@ -373,9 +443,9 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
     }
     const noRepoBudget = 100000 - minBaseLen(false) - wrapperLen
     const fitNoRepo = (core) => fitNoRepoOverlays(core, noRepoBudget)
-    if (packedSplit.length <= noRepoBudget) {
+    if (packedAlone.length <= noRepoBudget) {
       if (!ownerFamilies.length) {
-        return fitNoRepo(packedSplit) || renderBase(false)
+        return fitNoRepo(packedAlone) || renderBase(false)
       }
       const famBudget = noRepoBudget - packedSplit.length
       const fam0 = getFamSlice(0)
@@ -400,7 +470,7 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
         const res = fitNoRepo(best + packedSplit)
         if (res) return res
       }
-      return fitNoRepo(packedSplit) || renderBase(false)
+      return fitNoRepo(packedAlone) || renderBase(false)
     }
     // Bounded tiered structural fallback: shed In Flight slots, then unbounded
     // split markers, then Quiet, preserving In Flight core header+member order.

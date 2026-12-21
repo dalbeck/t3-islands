@@ -48,7 +48,11 @@ export function activeInFlight(t, now = Date.now()) {
     t &&
     !t.child &&
     !t.excluded &&
-    (t.busy || t.attention || t.unread || isUnreadFailure(t, now))
+    (t.busy ||
+      t.held ||
+      t.attention ||
+      t.unread ||
+      isUnreadFailure(t, now))
   )
 }
 
@@ -839,9 +843,97 @@ ${list} > ${active}:has([data-sidebar-parent="group:active:${id}"]) {
 }`
 }
 
+// The group follows the palette accent. Working rows cancel T3's fade, so
+// running work is never fainter than finished work. Titles use two lines.
+// The status keeps its place while hover actions or a jump hint cover the end
+// of the first line, so a title never reflows and its row keeps its height.
+export function inFlightRowCSS(id) {
+  if (!id) return ''
+  if (!groupID.test(id)) throw Error('Invalid In Flight group')
+  return `
+${list} > li:has(> button[data-sidebar-row="group:active:${id}"], > [data-sidebar-parent="group:active:${id}"])::before {
+  background-color: color-mix(in srgb, var(--ring) 7%, transparent);
+}
+[data-slot="sidebar"] [data-testid="sidebar-row-outline"][data-sidebar-parent="group:active:${id}"] {
+  &.opacity-70 {
+    opacity: 1;
+    span.text-sm.truncate { color: var(--sidebar-foreground); }
+  }
+  > div.flex.h-6:first-child {
+    block-size: auto;
+    min-block-size: 1.5rem;
+    align-items: flex-start;
+    > :not(.truncate, .size-4, .sr-only) { min-block-size: 1.5rem; }
+    > .size-4 { margin-block-start: .25rem; }
+    > span[class*="max-w-"]:empty { display: none; }
+    > .ml-auto {
+      > span:first-child { position: static; }
+      > span:nth-child(2) { position: absolute; }
+      > [data-jump-hint] {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block-start: 50%;
+        translate: 0 -50%;
+      }
+    }
+    > span.text-sm.truncate {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      margin-block: .125rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  &:is(:hover, :has(button:focus-visible), :has([data-jump-hint])) > div.flex.h-6:first-child > span.text-sm.truncate {
+    mask: linear-gradient(to left, transparent 1.25rem, #000 2.25rem) top / 100% 1.25rem no-repeat, linear-gradient(#000 0 0) 0 1.25rem / 100% 100% no-repeat;
+  }
+}`
+}
+
+const rail = 'span.start-3[aria-hidden="true"]'
+
+// Intermediate branches meet the stem without painting over its translucent
+// pixel. The last branch turns into the title.
+export const inFlightRail = `
+  > ${rail} {
+    color: color-mix(in srgb, var(--sidebar-foreground) 20%, transparent);
+    opacity: 1;
+    &.opacity-40 { color: color-mix(in srgb, var(--sidebar-foreground) 40%, transparent); }
+    > span.inset-y-0, > span:last-child { opacity: 0; }
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 1px;
+      background: currentColor;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 1px;
+      inline-size: calc(.5rem - 1px);
+      block-size: calc(.8125rem + .5px);
+      border-block-end: 1px solid currentColor;
+    }
+  }`
+export const inFlightLastRail = `
+  > ${rail} {
+    &::before { content: none !important; }
+    &::after {
+      inset-inline-start: 0;
+      inline-size: .5rem;
+      border-inline-start: 1px solid currentColor;
+      border-end-start-radius: .25rem;
+    }
+  }`
+
 // Per-row append-only slot order, bottom rounding on the visually-last row,
-// and contiguous Captain family tree rendering inside In Flight.
-export function inFlightDetailCSS(env, layout, marker = '') {
+// and contiguous Captain family tree rendering inside In Flight. With
+// `sharedRails`, the caller draws the shield and rails for all families.
+export function inFlightDetailCSS(env, layout, marker = '', sharedRails = false) {
   if (!layout?.id) return ''
   const id = layout.id
   if (!groupID.test(id) || !groupID.test(env))
@@ -853,6 +945,7 @@ export function inFlightDetailCSS(env, layout, marker = '') {
   const row = `[data-sidebar-parent="group:active:${id}"]`
   const rules = []
   const leaders = []
+  const slots = []
 
   for (const item of items) {
     if (
@@ -865,10 +958,14 @@ export function inFlightDetailCSS(env, layout, marker = '') {
     const endRule = item.last
       ? ' --inflight-end: var(--radius-md, 0.375rem); padding-block-end: 10px;'
       : ''
-    rules.push(
-      `${list} > li[data-thread-item="${item.key}"][data-sidebar-section="active"]:has(${row}) { --inflight-slot: ${item.slot};${endRule} }`,
+    slots.push(
+      `&[data-thread-item="${item.key}"] { --inflight-slot: ${item.slot};${endRule} }`,
     )
   }
+  if (slots.length)
+    rules.push(`${list} > li[data-sidebar-section="active"]:has(${row}) {
+  ${slots.join('\n  ')}
+}`)
 
   for (const family of families) {
     if (!threadID.test(family.parent) || !family.children?.length)
@@ -884,50 +981,17 @@ export function inFlightDetailCSS(env, layout, marker = '') {
     const pSel = `${parent}:has(${row})`
     const children = `li:is(${cRefs.join(',')})[data-sidebar-section="active"]`
     const cSel = `${children}:has(${row})`
-    const lastChildRef = cRefs.at(-1)
-    const lastChildSel = `li${lastChildRef}[data-sidebar-section="active"]:has(${row})`
     const gate = `${list}:has(> ${parent} ${row}):has(> ${children} ${row})`
     if (marker) leaders.push(`${gate} > ${pSel}`)
-    // Intermediate branches meet the stem without painting over its translucent pixel.
     rules.push(`${gate} {
-  > ${pSel}, > ${cSel} {
-    --islands-family-rail: visible;
-  }
+  > ${pSel} { --islands-family-rail: visible; }
   > ${cSel} {
-    > span.start-3[aria-hidden="true"] {
-      color: color-mix(in srgb, var(--sidebar-foreground) 20%, transparent);
-      opacity: 1;
-      &.opacity-40 { color: color-mix(in srgb, var(--sidebar-foreground) 40%, transparent); }
-      > span.inset-y-0, > span:last-child { opacity: 0; }
-      &::before {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        inline-size: 1px;
-        background: currentColor;
-      }
-      &::after {
-        content: "";
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-start: 1px;
-        inline-size: calc(.5rem - 1px);
-        block-size: calc(.8125rem + .5px);
-        border-block-end: 1px solid currentColor;
-      }
-    }
-    [data-testid="sidebar-row-outline"] {
-      padding-inline-start: .875rem;
-    }
-  }
-  > ${lastChildSel} > span.start-3[aria-hidden="true"] {
-    &::before { content: none !important; }
-    &::after {
-      inset-inline-start: 0;
-      inline-size: .5rem;
-      border-inline-start: 1px solid currentColor;
-      border-end-start-radius: .25rem;
+    --islands-family-rail: visible;
+    [data-testid="sidebar-row-outline"] { padding-inline-start: .875rem; }${
+      sharedRails
+        ? ''
+        : `${inFlightRail}
+    &${cRefs.at(-1)} {${inFlightLastRail}}`
     }
   }
 }`)

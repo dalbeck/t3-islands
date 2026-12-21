@@ -90,7 +90,7 @@ export function rowDetails(threads, parents, quiet, now = Date.now()) {
     if (!open(row) || !threadID.test(id)) continue
     if (row.worktreeKey)
       (result[id] ??= {}).worktree = labels.get(row.worktreeKey)
-    if (row.unread) {
+    if (row.unread && !row.held) {
       const age = reviewAge(now - row.unreadSince)
       if (age) (result[id] ??= {}).reviewAge = age
     }
@@ -123,7 +123,11 @@ export function rowDetails(threads, parents, quiet, now = Date.now()) {
     )
       continue
     const key =
-      row.status === 'running' ? 'working' : row.unread ? 'review' : null
+      row.status === 'running' || row.held
+        ? 'working'
+        : row.unread
+          ? 'review'
+          : null
     if (key) {
       const entry = (result[parent] ??= {})
       entry[key] = (entry[key] ?? 0) + 1
@@ -180,7 +184,7 @@ function label(
     typeof reviewAge === 'string' &&
     /^(?:<1h|(?:1|3|6|12)h\+|[1-9]\d{0,7}d)$/.test(reviewAge)
   )
-    parts.push('Review ' + reviewAge)
+    parts.push(reviewAge)
   else if (Number.isSafeInteger(days) && days >= 7) parts.push(days + 'd')
   if (Object.hasOwn(runLabels, run)) parts.push(runLabels[run])
   if (Object.hasOwn(health, state)) parts.push(health[state])
