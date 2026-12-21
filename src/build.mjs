@@ -88,6 +88,12 @@ function sectionIcons(ink) {
   }).join('\n')
 }
 
+// Tinted tools share the inset color, which would hide a block in the details
+// card. Use the untinted canvas there.
+function block(colors, preset) {
+  return !preset && colors.sidebar !== colors.canvas ? colors.canvas : colors.surface
+}
+
 function variables(selector, colors, mode, preset) {
   return `${selector} {
   --islands-active: ${colors.sidebarRowActive};
@@ -95,6 +101,7 @@ function variables(selector, colors, mode, preset) {
   --islands-frame: ${frame(colors, mode, preset)};
   --islands-tools: ${colors.sidebar};
   --islands-inset: ${colors.surface};
+  --islands-block: ${block(colors, preset)};
   --islands-edge: ${colors.input};
 ${sectionIcons(colors.sidebarMutedForeground)}
 }\n`

@@ -45,8 +45,14 @@
     background-color: var(--islands-tools);
   }
 
-  [data-preview-panel-mode="inline"] [data-right-panel-surface-content] > :only-child {
-    border-radius: inherit;
+  /* T3 keeps Office documents mounted, hidden, behind the selected tab. Every
+     file tab has the same wrapper, which has no box of its own when shown. */
+  [data-preview-panel-mode="inline"] [data-right-panel-surface-content] {
+    > :nth-child(1 of :not([data-right-panel-kept-surface])):nth-last-child(1 of :not([data-right-panel-kept-surface])),
+    > [data-right-panel-kept-surface],
+    > [data-right-panel-kept-surface] > :only-child {
+      border-radius: inherit;
+    }
   }
 
   [data-thread-terminal-drawer]:not([data-right-panel-surface-content] *) {
@@ -114,15 +120,24 @@
     border-radius: 12px;
   }
 
+  /* Select, combobox and autocomplete paint a wrapper around the slot. */
   [data-slot="menu-popup"],
-  [data-slot="select-popup"],
-  [data-slot="popover-popup"] {
+  [data-slot="popover-popup"],
+  [data-slot="select-popup"] > :has(> [data-slot="select-list"]),
+  [data-slot="combobox-positioner"] > span,
+  [data-slot="autocomplete-positioner"] > span,
+  [data-slot="toast-viewport"] > [data-position] {
     border-radius: var(--islands-radius);
   }
 
+  /* The last two are the environment filter in the project menu. */
   [data-slot="tooltip-popup"],
   [data-slot="menu-popup"] [role="menuitem"],
   [data-slot="select-popup"] [role="option"],
+  [data-slot="combobox-item"],
+  [data-slot="autocomplete-item"],
+  [data-slot="combobox-popup"] button[aria-expanded][aria-controls],
+  [data-slot="combobox-popup"] [role="group"] > label,
   [data-command-palette] [data-slot="command-item"] {
     border-radius: 6px;
   }
@@ -160,8 +175,8 @@
   [data-thread-terminal-drawer] {
     :has(> button[aria-pressed="true"]) {
       border-radius: 6px;
-      background-color: var(--accent-surface);
-      color: var(--accent-surface-foreground);
+      background-color: var(--accent);
+      color: var(--accent-foreground);
       font-weight: 600;
     }
     button[aria-pressed]:focus-visible {
@@ -444,25 +459,59 @@
     font-weight: 500;
   }
 
-  [data-thread-details-card] :is(
-    [data-thread-relationships-panel], [data-thread-side-chats-panel],
-    [data-thread-automations-panel], [data-thread-details-pr-list],
-    [data-thread-details-issue-list]
-  ) {
-    margin-block: 0.375rem;
-    border-radius: 8px;
-    background-color: var(--islands-inset);
+  /* Each standalone section is a small island. Workspace and Git rows stay
+     flat above them. Trimmed padding keeps both sets of rows aligned. */
+  [data-thread-details-card] {
+    [data-thread-details-pr-list], [data-thread-details-issue-list] {
+      margin-block: 0.375rem;
+      border-radius: 8px;
+      background-color: var(--islands-block);
+    }
+    [data-thread-details-block] > section {
+      margin-inline: .375rem;
+      padding: .25rem .125rem .375rem;
+      border-block-start-width: 0;
+      border-radius: 8px;
+      background-color: var(--islands-block);
+
+      &[data-thread-details-compact-rows] { padding-block: .375rem; }
+      + section { margin-block-start: .375rem; }
+    }
+    [data-thread-details-unit]:has([data-thread-details-block] > section) {
+      border-block-start-width: 0;
+      padding-block-end: .375rem;
+
+      /* Only the first visible unit needs space above it. */
+      &:not([data-thread-details-unit]:has([data-thread-details-block]:not(:empty)) ~ *) {
+        padding-block-start: .375rem;
+      }
+    }
+
+    /* Mark the current step once the full list is open. */
+    [data-thread-details-task-list] > li:not(:only-child):has(> span > svg.lucide-circle-dot) {
+      margin-inline: .25rem;
+      padding-inline: .375rem;
+      border-radius: 6px;
+      background-color: var(--accent);
+      color: var(--accent-foreground);
+      > span { color: inherit; }
+    }
   }
 
-  :is([data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="popover-popup"], [data-command-palette]) {
+  /* The details panel uses a popover as a transparent wrapper on narrow windows. */
+  :is([data-slot="menu-popup"], [data-slot="select-popup"] > :has(> [data-slot="select-list"]),
+      [data-slot="popover-popup"]:not(:has([data-thread-details-panel])),
+      [data-slot="combobox-positioner"] > span, [data-slot="autocomplete-positioner"] > span,
+      [data-slot="toast-viewport"] > [data-position], [data-slot="toast-popup"], [data-command-palette]) {
     border-color: var(--islands-edge);
     box-shadow: 0 6px 18px rgb(0 0 0 / 12%), 0 1px 4px rgb(0 0 0 / 8%);
   }
 
   :is([data-slot="command-item"][data-active="true"], [role="menuitem"][data-highlighted],
-      [data-slot="select-popup"] [role="option"][data-highlighted]):not([data-disabled], [aria-disabled="true"], [data-variant="destructive"]) {
-    background-color: var(--accent-surface);
-    color: var(--accent-surface-foreground);
+      [data-slot="select-popup"] [role="option"][data-highlighted],
+      [data-slot="combobox-item"][data-highlighted], [data-slot="autocomplete-item"][data-highlighted]):not([data-disabled], [aria-disabled="true"], [data-variant="destructive"]) {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
   }
 }
 
