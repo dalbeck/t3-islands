@@ -67,7 +67,7 @@ Choose an **Islands ·** entry in Settings → Appearance to keep the Islands sp
 
 Each version starts with all 61 color roles for each appearance. Islands adjusts the active search match, terminal selection and terminal scrollbar colors for readability. The desktop header and gutters use the palette’s divider colors to keep the panels distinct. Artwork and styling specific to built-in theme IDs may differ.
 
-[The palette snapshot](src/t3-palettes.json) comes from [T3 Code’s theme definitions](https://github.com/pingdotgg/t3code/blob/d8e07759c18c99e2f090bab89ad9ce7f7225023e/packages/shared/src/themePalettes.ts) under [T3’s MIT license](src/T3-LICENSE.txt). Both modes for all six palettes were checked against Nightly 0.1.17-nightly.20261218.6418. The upstream palette source was identical in [Nightly 0.1.18-nightly.20261221.6587](https://github.com/pingdotgg/t3code/blob/e6cb4d2b65827c6501f672e31905e6acb7667c6a/packages/shared/src/themePalettes.ts). The files do not track future upstream palette edits automatically. To refresh them, copy the two T3 Code color maps and each built-in theme’s light and dark maps from the corresponding release, rebuild and republish under the same IDs.
+[The palette snapshot](src/t3-palettes.json) comes from [T3 Code’s theme definitions](https://github.com/pingdotgg/t3code/blob/d8e07759c18c99e2f090bab89ad9ce7f7225023e/packages/shared/src/themePalettes.ts) under [T3’s MIT license](src/T3-LICENSE.txt). Both modes for all six palettes were checked against Nightly 0.1.17-nightly.20261218.6418. The upstream palette source was identical in [Nightly 0.1.18-nightly.20261222.6627](https://github.com/pingdotgg/t3code/blob/28f2c2db5c8643969a3e4d81e9426f96ad079212/packages/shared/src/themePalettes.ts). The files do not track future upstream palette edits automatically. To refresh them, copy the two T3 Code color maps and each built-in theme’s light and dark maps from the corresponding release, rebuild and republish under the same IDs.
 
 ### Publish all eight without the helper
 
@@ -112,6 +112,8 @@ node src/build.mjs
 node --test src/*.test.mjs skills/t3-islands/scripts/*.test.mjs
 ```
 
+The [layout tests](src/layout.test.mjs) load the theme in Chrome. They find an installed copy or the one T3 downloads, and skip if there is none. Set `CHROME_PATH` to use another. Pull request checks fail without it.
+
 Include regenerated files under `themes/` with the source changes. Review `git diff -- themes/` for unexpected changes. The `--local` build writes private files outside this checkout.
 
 Every pull request runs [the same tests](.github/workflows/test.yml) and fails if the files under `themes/` are out of date.
@@ -140,7 +142,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.1.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.1.0 --generate-notes --draft
+gh release create v0.2.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.2.0 --generate-notes --draft
 ```
 
 ## License

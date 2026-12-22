@@ -893,28 +893,28 @@ ${list} > li:has(> button[data-sidebar-row="group:active:${id}"], > [data-sideba
 
 const rail = 'span.start-3[aria-hidden="true"]'
 
-// Intermediate branches meet the stem without painting over its translucent
-// pixel. The last branch turns into the title.
+// Fade the rail as one group, as T3 does, so lines that overlap where a branch
+// meets the stem do not add up. The last branch turns into the title. Every line
+// is a border, since a 1px box can draw thicker than a border when zoomed.
 export const inFlightRail = `
   > ${rail} {
-    color: color-mix(in srgb, var(--sidebar-foreground) 20%, transparent);
-    opacity: 1;
-    &.opacity-40 { color: color-mix(in srgb, var(--sidebar-foreground) 40%, transparent); }
+    color: var(--sidebar-foreground);
+    opacity: .2;
+    &.opacity-40 { opacity: .4; }
     > span.inset-y-0, > span:last-child { opacity: 0; }
     &::before {
       content: "";
       position: absolute;
       inset-block: 0;
       inset-inline-start: 0;
-      inline-size: 1px;
-      background: currentColor;
+      border-inline-start: 1px solid;
     }
     &::after {
       content: "";
       position: absolute;
       inset-block-start: 0;
-      inset-inline-start: 1px;
-      inline-size: calc(.5rem - 1px);
+      inset-inline-start: 0;
+      inline-size: .5rem;
       block-size: calc(.8125rem + .5px);
       border-block-end: 1px solid currentColor;
     }
@@ -923,8 +923,6 @@ export const inFlightLastRail = `
   > ${rail} {
     &::before { content: none !important; }
     &::after {
-      inset-inline-start: 0;
-      inline-size: .5rem;
       border-inline-start: 1px solid currentColor;
       border-end-start-radius: .25rem;
     }

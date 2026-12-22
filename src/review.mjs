@@ -128,8 +128,7 @@ export function reviewCSS(
       content: "";
       position: absolute;
       inset-block: 0;
-      inline-size: 1px;
-      background-color: currentColor;
+      border-inline-start: 1px solid;
     }
   }
   > li:nth-last-child(1 of ${normal}) {

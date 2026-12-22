@@ -38,10 +38,18 @@ export function isLaunch(t) {
   return isDirectLaunch(t) && !isClosedThread(t)
 }
 
-// The first run is authoritative. A later message from another agent is
-// a conversation, not proof that the agent launched this thread.
+// T3 records which thread launched this one. It omits that for older threads,
+// where the first run is authoritative. A later message from another agent is a
+// conversation, not proof that the agent launched this thread.
 export function launchParent(id, projection) {
   if (projection?.thread?.id !== id) return
+  const from = projection.thread.launchedFrom
+  if (from)
+    return !from.environmentId &&
+      from.threadId !== id &&
+      threadID.test(from.threadId)
+      ? from.threadId
+      : null
   const first = projection.runs?.reduce(
     (a, b) => (!a || b.ordinal < a.ordinal ? b : a),
     null,
@@ -149,8 +157,7 @@ export const childRail = `
       content: "";
       position: absolute;
       inset-block: 0;
-      inline-size: 1px;
-      background: currentColor;
+      border-inline-start: 1px solid;
     }
   }`
 

@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const release = '0.1.0'
+export const release = '0.2.0'
 
 const checkout = fileURLToPath(new URL('../../../', import.meta.url))
 

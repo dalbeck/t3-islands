@@ -207,7 +207,9 @@ test('Review uses matching dots for closed groups and their unread rows without 
     assert.match(review, /\[aria-expanded="false"\] svg\.text-success-foreground:has\(> mask > path\[d=/)
     assert.match(review, /\[data-sidebar-section="active"\] \[data-sidebar-parent\^="group:active:"\] span\.text-success-foreground > svg:has\(> mask > path\[d="m7\.5 12 3 3 6-6"\]\),/)
     assert.match(review, /clip-path: circle\(27% at center\)/)
-    assert.doesNotMatch(review, /box-shadow:|linear-gradient\(|border-inline-start:/)
+    // The tree stem is the only side border allowed here.
+    const stem = /\.start-3:has\(> span:only-child\)::before \{[^}]*\}/g
+    assert.doesNotMatch(review.replace(stem, ''), /box-shadow:|linear-gradient\(|border-inline-start:/)
   }
 })
 

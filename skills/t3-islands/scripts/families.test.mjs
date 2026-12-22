@@ -137,6 +137,21 @@ const projection = {
   messages: [{ ...origin, id: 'later', senderThreadId: env }, origin],
 }
 
+test('the launch T3 records wins over the first message', () => {
+  const from = (launchedFrom, rest = projection) =>
+    launchParent(child, { ...rest, thread: { ...launch, launchedFrom } })
+  const other = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+  // A launch without a message has no run to inspect.
+  assert.equal(from({ threadId: parent }, { runs: [], messages: [] }), parent)
+  assert.equal(from({ threadId: other, title: 'Captain' }), other)
+  // The Captain is on another machine, so there is no local row to link.
+  assert.equal(from({ threadId: other, environmentId: env }), null)
+  assert.equal(from({ threadId: child }), null)
+  assert.equal(from({ threadId: 'bad"]' }), null)
+  // Older threads have no record.
+  assert.equal(from(undefined), parent)
+})
+
 test('MCP launch uses the first run, never a follow-up or a remote sender', () => {
   assert.equal(launchParent(child, projection), parent)
   assert.equal(
