@@ -77,9 +77,16 @@ function reviewAge(elapsed) {
 
 // Keep the private snapshot stable across refreshes. Never retain PR titles,
 // branch names, URLs, visit times or messages in the theme.
-export function rowDetails(threads, parents, quiet, now = Date.now()) {
+export function rowDetails(
+  threads,
+  parents,
+  quiet,
+  now = Date.now(),
+  pins = false,
+) {
   const result = {}
-  const open = (row) => row && !row.child && !row.excluded
+  const open = (row) =>
+    row && !row.child && (!row.excluded || (pins && row.pinned))
   const keys = new Set()
   for (const [id, row] of threads) {
     if (open(row) && threadID.test(id) && row.worktreeKey)
@@ -200,7 +207,7 @@ function label(
 // let the text yield to native actions on narrow rows.
 export function detailCSS(
   env,
-  { counts = {}, details = {}, progress = {} } = {},
+  { counts = {}, details = {}, progress = {}, pinned, inFlight } = {},
 ) {
   const groups = new Map()
   for (const id of new Set([
@@ -221,7 +228,7 @@ export function detailCSS(
       `&:is(${refs.join(',')}) { --islands-detail: "${text}"; }`,
   )
   return `
-[data-slot="sidebar"] li[data-thread-item^="${env}:"]:is([data-sidebar-section="active"],[data-sidebar-section="working"]) {
+[data-slot="sidebar"] li[data-thread-item^="${env}:"]:is([data-sidebar-section="active"],[data-sidebar-section="working"]${pinned || inFlight?.pinned ? ',[data-sidebar-section="pinned"]' : ''}) {
   ${rules.join('\n')}
   [data-sidebar-row] span.flex.items-center.text-secondary-label.text-xs:has(> span.min-w-0.truncate:last-child)::after {
     content: var(--islands-detail,none);

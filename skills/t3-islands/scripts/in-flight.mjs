@@ -23,7 +23,7 @@ export const TAKEOVER_WAIT_MS = 30000
 
 const CONFLICT = Symbol('conflict')
 
-function deterministicUUID(seed) {
+export function deterministicUUID(seed) {
   const hex = createHash('sha256').update(seed).digest('hex')
   return [
     hex.slice(0, 8),
@@ -831,7 +831,13 @@ export function buildInFlightLayout(
   }
   if (items.length) items[items.length - 1].last = true
 
-  return { id, items, families: orderedFamilies }
+  // T3 shows the whole group in its pinned section while any member is pinned.
+  const pinned =
+    linked.some((r) => r.group === id && r.pinned) ||
+    [...threads.values()].some(
+      (t) => t.pinned && !t.closed && sameGroup(t.group, IN_FLIGHT_GROUP),
+    )
+  return { id, items, families: orderedFamilies, ...(pinned && { pinned }) }
 }
 
 const list = '[data-slot="sidebar"] ul[role="presentation"]'
@@ -871,13 +877,13 @@ ${list} > ${active}:has([data-sidebar-parent="group:active:${id}"]) {
 // running work is never fainter than finished work. Titles use two lines.
 // The status keeps its place while hover actions or a jump hint cover the end
 // of the first line, so a title never reflows and its row keeps its height.
-export function inFlightRowCSS(id) {
+export function inFlightRowCSS(id, tint = true) {
   if (!id) return ''
   if (!groupID.test(id)) throw Error('Invalid In Flight group')
-  return `
+  return `${tint ? `
 ${list} > li:has(> button[data-sidebar-row="group:active:${id}"], > [data-sidebar-parent="group:active:${id}"])::before {
   background-color: color-mix(in srgb, var(--ring) 7%, transparent);
-}
+}` : ''}
 [data-slot="sidebar"] [data-testid="sidebar-row-outline"][data-sidebar-parent="group:active:${id}"] {
   &.opacity-70 {
     opacity: 1;

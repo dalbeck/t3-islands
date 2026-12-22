@@ -103,10 +103,12 @@ export function sidebarSignals(threads, parents, mode = 'bands') {
     review = new Set(),
     counts = {},
     coLocated = new Set()
-  const open = (t) => t && !t.excluded && !t.child
+  // In Flight mode keeps pinned Captains and their children together.
+  const open = (t) =>
+    t && !t.child && (!t.excluded || (mode === 'inflight' && t.pinned))
   const working = (t) => !t.group && t.status === 'running' && !t.request
   for (const t of threads.values()) {
-    if (open(t) && t.unread && groupID.test(t.group?.id)) review.add(t.group.id)
+    if (open(t) && !t.pinned && t.unread && groupID.test(t.group?.id)) review.add(t.group.id)
   }
   const pairs = []
   for (const [child, parent] of Object.entries(parents)) {

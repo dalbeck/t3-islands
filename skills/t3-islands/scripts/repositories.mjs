@@ -26,7 +26,7 @@ export function repositoryName(identity) {
   if (name && name !== '.' && name !== '..') return name
 }
 
-function activity(t, mode = 'bands', now = Date.now()) {
+export function activity(t, mode = 'bands', now = Date.now()) {
   if (t.child || t.excluded) return
   if (
     mode !== 'bands' &&
