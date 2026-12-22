@@ -142,7 +142,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.1.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.1.0 --generate-notes --draft
+gh release create v0.2.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.2.0 --generate-notes --draft
 ```
 
 ## License
