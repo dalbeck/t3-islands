@@ -12,8 +12,8 @@ import {
 import { quietCSS } from './quiet.mjs'
 import { updateCSS } from './update.mjs'
 import { packer, shortRefLength } from './compact.mjs'
-import { normalizeSidebarMode, ownerStyleShared } from '../../../src/review.mjs'
-import { childRail, familyCSS, groupID, threadID } from './families.mjs'
+import { normalizeSidebarMode, ownerStyleShared, rowScope } from '../../../src/review.mjs'
+import { childRail, familyCSS, groupID, rowRef, threadID } from './families.mjs'
 import { minReposLength, ownerCountCSS } from './repositories.mjs'
 import { join } from 'node:path'
 
@@ -106,9 +106,7 @@ const branch = encodeURIComponent(
 function splitMarkers(env, { captains = [], children = [] } = {}, mode = 'bands') {
   function icon(ids, mask, sections) {
     if (!ids.length) return ''
-    if (!groupID.test(env) || ids.some((id) => !threadID.test(id)))
-      throw Error('Invalid split family')
-    const refs = ids.map((id) => `[data-thread-item="${env}:${id}"]`)
+    const refs = ids.map((id) => rowRef(env, id))
     return `
 [data-slot="sidebar"] li:is(${refs.join(',')})${sections}
   [data-sidebar-row] span.text-start.text-sm::before {
@@ -165,18 +163,17 @@ function approvalCSS(env, ids = []) {
 // and of each branch shape serves all families: a row without a visible family
 // carries it unseen. Keep the same visibility rule here to never depend on
 // the owner block, which can be reduced under a tight budget.
-function railCSS(env, families, inFlight) {
+function railCSS(env, families, inFlight, linked) {
   const nested = inFlight?.families ?? []
   const captains = [...families, ...nested].map((f) => f.parent)
   if (!captains.length) return ''
   if (!groupID.test(env)) throw Error('Invalid family scope')
-  const is = (ids) =>
-    `:is(${ids.map((id) => `[data-thread-item="${env}:${id}"]`).join(',')})`
+  const is = (ids) => `:is(${ids.map((id) => rowRef(env, id)).join(',')})`
   const inside = nested.length
     ? `:has([data-sidebar-parent="group:active:${inFlight.id}"])`
     : ''
   return `
-[data-slot="sidebar"] li[data-sidebar-section="active"][data-thread-item^="${env}:"] {
+[data-slot="sidebar"] li[data-sidebar-section="active"]${rowScope(env, linked)} {
   > span.start-3[aria-hidden="true"] { visibility: var(--islands-family-rail, hidden); }
   &${is(captains)} {${marker}}
   &:not(${is(captains)}) {
@@ -235,6 +232,7 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
           mode,
           inFlightID: inFlightId,
           pack: packRules,
+          linked: sidebar?.linkedEnvironments,
         },
       )
     : null
@@ -256,7 +254,7 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
     : ''
   // Managed themes draw all shields and rails once. See railCSS.
   const rails = (fams) =>
-    owners ? pack(railCSS(env, fams, inFlightLayout)) : ''
+    owners ? pack(railCSS(env, fams, inFlightLayout, sidebar?.linkedEnvironments)) : ''
   const packedSplit =
     packedQuiet + packedMarkers + packedInFlightCore + packedInFlightDetail
   const packedAlone = rails([]) + packedSplit
@@ -500,7 +498,11 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
         undefined,
         undefined,
         {},
-        { mode, inFlightID: inFlightId },
+        {
+          mode,
+          inFlightID: inFlightId,
+          linked: sidebar?.linkedEnvironments,
+        },
       )
         .forTheme(css)
         .render(undefined, 0)
