@@ -11,7 +11,7 @@ test('timeline styling leaves grouped message ends and code actions native', () 
   const bubble = conversation.match(/\[data-user-message-bubble\] \{([^}]+)\}/)[1]
   assert.doesNotMatch(bubble, /border-radius:|border-\w+-end-radius:|padding/)
   assert.match(conversation, /\[data-message-role\] \.chat-markdown-codeblock \{[^{}]*> \.chat-markdown-codeblock-header \{[^}]*var\(--font-mono\)/)
-  assert.match(conversation, /\[data-work-entry-id\]:has\(> \[aria-expanded="true"\]\) \{[^}]*var\(--islands-inset\)/)
+  assert.match(conversation, /\[data-work-entry-id\]:has\(> \[aria-expanded="true"\], [^{]+\) \{[^}]*var\(--islands-inset\)/)
 })
 
 test('the chat composer uses the native contrast and focus layers', () => {

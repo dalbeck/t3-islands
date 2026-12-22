@@ -93,7 +93,8 @@
       }
     }
 
-    [data-work-entry-id]:has(> [aria-expanded="true"]) {
+    /* A row that links to a thread nests its toggle beside the link. */
+    [data-work-entry-id]:has(> [aria-expanded="true"], > :first-child > [aria-expanded="true"]:first-child) {
       background-color: var(--islands-inset);
       border-radius: 8px;
       box-shadow: inset 0 0 0 1px var(--islands-edge);
@@ -454,9 +455,12 @@
     }
   }
 
-  [data-timeline-row-kind="work"] [data-work-entry-id] > [aria-expanded="false"] {
-    color: var(--muted-foreground);
-    font-weight: 500;
+  [data-timeline-row-kind="work"] [data-work-entry-id] {
+    > [aria-expanded="false"],
+    > :first-child > [aria-expanded="false"]:first-child {
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
   }
 
   /* Each standalone section is a small island. Workspace and Git rows stay
@@ -481,8 +485,9 @@
       border-block-start-width: 0;
       padding-block-end: .375rem;
 
-      /* Only the first visible unit needs space above it. */
-      &:not([data-thread-details-unit]:has([data-thread-details-block]:not(:empty)) ~ *) {
+      /* Only the first visible unit needs space above it. T3 checks for a
+         child too, since :not(:empty) restyles the whole page in Safari. */
+      &:not([data-thread-details-unit]:has([data-thread-details-block] > *) ~ *) {
         padding-block-start: .375rem;
       }
     }

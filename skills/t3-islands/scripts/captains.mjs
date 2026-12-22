@@ -23,7 +23,7 @@ const shield = encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1.7C12.5 3.3 15.3 4 17 4.2V9.1C17 13.9 13.7 16.6 10 18.3C6.3 16.6 3 13.9 3 9.1V4.2Q6.4 3.7 10 1.7Z M6 8.6 10 5.8 14 8.6 13.2 9.8 10 7.6 6.8 9.8Z M6 11.8 10 9 14 11.8 13.2 13 10 10.8 6.8 13Z"/></svg>',
 )
 
-const marker = `
+export const marker = `
   --captain-ink: color-mix(in srgb, var(--sidebar-foreground) 82%, transparent);
   --captain-mask: url("data:image/svg+xml,${shield}") center / contain no-repeat;
   /* Each row can isolate its descendants. Raise the entire Captain row
@@ -43,8 +43,7 @@ const marker = `
       position: absolute;
       inset-block: calc(1.625rem + 1px) 0;
       inset-inline-start: 0;
-      inline-size: 1px;
-      background: currentColor;
+      border-inline-start: 1px solid;
     }
     &::after {
       content: "";

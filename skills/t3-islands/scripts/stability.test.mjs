@@ -1267,15 +1267,16 @@ test('Contiguous In Flight layout, qualified owner/repo inline labels, ownerFami
     ),
   )
   // Only the final child turns the stem into an elbow. Earlier branches
-  // start beside the 1px stem so translucent strokes never stack.
+  // overlap the stem, so the rail fades as one group and strokes never stack.
   const tree = inFlightDetailCSS(env, {
     ...layout,
     families: [{ parent: cap.id, children: [kid.id, other.id] }],
   })
   const lastBranch = `&[data-thread-item="${env}:${other.id}"] {\n  > span.start-3[aria-hidden="true"]`
   const [branches, elbow] = tree.split(lastBranch)
-  assert.match(branches, /&::after \{[^}]*inset-inline-start: 1px;/)
-  assert.doesNotMatch(branches, /border-inline-start:|border-end-start-radius:/)
+  assert.match(branches, /color: var\(--sidebar-foreground\);\s*opacity: \.2;/)
+  assert.match(branches, /&::after \{[^}]*inset-inline-start: 0;/)
+  assert.doesNotMatch(branches, /&::after \{[^}]*border-inline-start:|border-end-start-radius:/)
   assert.match(elbow, /&::before \{ content: none !important;/)
   assert.match(elbow, /&::after \{[^}]*border-inline-start: 1px solid currentColor;/)
   assert.match(elbow, /border-end-start-radius: \.25rem;/)
