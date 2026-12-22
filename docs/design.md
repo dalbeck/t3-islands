@@ -60,11 +60,11 @@ The filter affects only the sample sidebar. It leaves the open conversation and 
 
 ## Compatibility checks
 
-Based on the theme guide in T3 Code Nightly 0.1.18-nightly.20261222.6627.
+Based on the theme guide in T3 Code Nightly 0.1.18-nightly.20261222.6627. The T3 files our CSS depends on were last reviewed against 0.1.18-nightly.20261222.6640.
 
 - Keep the theme source in Git. Publish through T3’s theme API with a consistent ID per theme and both appearance variants. T3 stores themes in user data outside the application bundle.
 - Use color roles for the palette. Prefer documented stable selectors. The desktop gutters also use Nightly data attributes for the sidebar container, chat column and canvas, and docked right panel. These may change between releases. Avoid generated class names and changes to application files.
-- After a Nightly update, run `node src/nightly.mjs`. It lists the T3 files our CSS depends on that changed since the last review. Compare each one with our selectors, copy any changed row structure into `src/layout.test.mjs`, then record the review with `--save`. The helper’s own check finds missing names, not elements that moved.
+- After a Nightly update, run `node src/nightly.mjs`. It lists the T3 files our CSS depends on that changed since the last review. Compare each one with our selectors, copy any changed row structure into `src/layout.test.mjs`, then record the review with `--save`. If `themePalettes.ts` is listed, run `node src/palettes.mjs` to see whether any colors changed. The helper’s own check finds missing names, not elements that moved.
 - Draw sidebar lines as borders. A 1px box can be thicker than a border at fractional zoom. Fade the whole rail instead of each line, so overlapping lines don’t get darker.
 - Compare the docked [panel shell](https://github.com/pingdotgg/t3code/blob/28f2c2db5c8643969a3e4d81e9426f96ad079212/apps/web/src/components/preview/PreviewPanelShell.tsx#L185-L219) and [panel content](https://github.com/pingdotgg/t3code/blob/28f2c2db5c8643969a3e4d81e9426f96ad079212/apps/web/src/components/RightPanelTabs.tsx#L1989) attributes with the CSS. Check that the conversation, composer and right panel align, both resize rails work and the terminal has a single frame.
 - T3 keeps up to three Office documents mounted behind the selected right panel tab, in `[data-right-panel-kept-surface]` wrappers. Every file tab uses the same wrapper. Avoid `:only-child` directly under the panel content, and check corners on a file tab and on another tab with a `.docx` open behind it.
