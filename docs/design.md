@@ -79,6 +79,8 @@ Based on the theme guide in T3 Code Nightly 0.1.18-nightly.20261222.6627.
 
 The exact gaps and placement depend on T3’s layout. Syntax highlighting and terminal output in the mockups are illustrative. CSS cannot reach the terminal text, file tree or diff internals. T3’s theme API covers desktop and web. Mobile does not apply these themes.
 
+The README images are illustrations with made-up sample data, not screenshots. Their colors come from the files in `themes/`. After a color change, run `node design/promo.mjs` to redraw them. It needs Chrome.
+
 Icons in the comps use [Lucide](https://lucide.dev/) under the [included licenses](../design/LUCIDE-LICENSE.txt).
 
 The embedded Latin fonts are from Fontsource packages @fontsource-variable/inter 5.3.2 and @fontsource/jetbrains-mono 5.3.1. See the [Inter license](../design/INTER-LICENSE.txt) and [JetBrains Mono license](../design/JETBRAINS-MONO-LICENSE.txt).
