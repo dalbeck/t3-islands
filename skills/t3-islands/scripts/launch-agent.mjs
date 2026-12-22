@@ -158,6 +158,7 @@ if (
         'in-flight.mjs',
         'linked.mjs',
         'linked-launches.mjs',
+        'pinned.mjs',
         'review-groups.mjs',
         'auto-group.mjs',
         'model.mjs',

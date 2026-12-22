@@ -1,5 +1,6 @@
 import { threadID } from './families.mjs'
 import { IN_FLIGHT_GROUP } from './in-flight.mjs'
+import { PINNED_GROUP } from './pinned.mjs'
 
 // T3 records who launched a thread only on the Mac that owns it, and its lists
 // omit that. The Captain's own completed tool call is the local proof. A title,
@@ -40,7 +41,7 @@ export function linkedCaptains(rows, parents) {
   return held
 }
 
-// Mark a Captain and a linked child inline unless In Flight joins them.
+// Mark a Captain and a linked child inline unless In Flight or Pinned joins them.
 export function linkedSignals(signals, threads, rows, parents, families = []) {
   const captains = new Set(signals.captains)
   const children = new Set(signals.children)
@@ -50,10 +51,16 @@ export function linkedSignals(signals, threads, rows, parents, families = []) {
   for (const { environmentId, threadId, group } of rows) {
     const key = environmentId + ':' + threadId
     const captain = threads.get(parents[key])
-    if (!captain || captain.excluded || captain.child || captain.closed) continue
     if (
-      group === IN_FLIGHT_GROUP.id &&
-      captain.group?.id === IN_FLIGHT_GROUP.id
+      !captain ||
+      (captain.excluded && !captain.pinned) ||
+      captain.child ||
+      captain.closed
+    )
+      continue
+    if (
+      group === captain.group?.id &&
+      (group === IN_FLIGHT_GROUP.id || group === PINNED_GROUP.id)
     )
       joined.add(captain.id)
     else {

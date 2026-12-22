@@ -22,6 +22,7 @@ import {
 } from './in-flight.mjs'
 import { completionState, completionTracker } from './completion.mjs'
 import { prHealth, rowDetails } from './indicators.mjs'
+import { PINNED_GROUP, buildPinnedLayout, lendRows, pinnedPlan } from './pinned.mjs'
 import { quietChanges } from './quiet.mjs'
 import {
   ECHO_TIMEOUT_MS,
@@ -268,6 +269,7 @@ const report = (state) => {
       working: Object.values(ledger.working).filter((v) => !v.skip).length,
       inFlight: Object.values(ledger.inFlight).filter((v) => !v.skip).length,
       attention: Object.values(ledger.attention).filter((v) => !v.skip).length,
+      pinned: Object.values(ledger.pinned).filter((v) => !v.skip).length,
       captains: families.length + sidebar.captains.length,
       families: families.length,
       markers: markerStatus,
@@ -283,6 +285,7 @@ const protectedIds = new Set(ledger.protectedProjects || [])
 ledger.working ??= {}
 ledger.inFlight ??= {}
 ledger.inFlightSeq ??= 0
+ledger.pinned ??= {}
 ledger.review ??= {}
 ledger.attention ??= {}
 ledger.quiet ??= { records: {}, group: quietGroup }
@@ -403,6 +406,7 @@ function listen(ws, projection, origin) {
       const g = read('groups')
       const ids = new Set([
         IN_FLIGHT_GROUP.id,
+        PINNED_GROUP.id,
         LEGACY_ATTENTION_GROUP.id,
         ...(ledger.quiet.group?.id ? [ledger.quiet.group.id] : []),
       ])
@@ -542,7 +546,7 @@ function listen(ws, projection, origin) {
       (r) =>
         groupID.test(r.environmentId) &&
         threadID.test(r.threadId) &&
-        (r.group === IN_FLIGHT_GROUP.id
+        ([IN_FLIGHT_GROUP.id, PINNED_GROUP.id].includes(r.group)
           ? r.label === undefined || validSeg(r.label)
           : validSeg(r.label)) &&
         (r.owner === undefined || validSeg(r.owner)),
@@ -568,6 +572,7 @@ function listen(ws, projection, origin) {
       delete signals.quiet
       delete signals.attentionGroup
       delete signals.inFlight
+      delete signals.pinned
       delete signals.inFlightGroup
       delete signals.latchedRead
       delete signals.summary
@@ -614,17 +619,44 @@ function listen(ws, projection, origin) {
           linkedSignals(signals, threads, linkedRows, linkedParents, next),
         )
         signals.inFlightGroup = IN_FLIGHT_GROUP.id
+        const pinned = buildPinnedLayout({
+          env,
+          threads,
+          parents,
+          projects,
+          linked: linkedRows,
+          linkedParents,
+          now,
+        })
+        if (pinned) {
+          signals.pinned = pinned
+          signals.inFlight = lendRows(signals.inFlight, pinned)
+          // The shelf draws the shield of a Captain whose children it holds.
+          const led = new Set(pinned.families.map((f) => f.parent))
+          signals.captains = signals.captains.filter((id) => !led.has(id))
+        }
         if (latchedRead.length) signals.latchedRead = latchedRead
         const approvalIds = []
         for (const t of threads.values()) {
-          if (t.closed || t.child || t.excluded || !threadID.test(t.id))
-            continue
-          if (t.attention && (!t.group || sameGroup(t.group, IN_FLIGHT_GROUP)))
+          if (t.closed || t.child || !threadID.test(t.id)) continue
+          if (t.excluded && !t.pinned) continue
+          if (
+            t.attention &&
+            (!t.group ||
+              sameGroup(t.group, IN_FLIGHT_GROUP) ||
+              sameGroup(t.group, PINNED_GROUP))
+          )
             approvalIds.push(t.id)
         }
         if (approvalIds.length) signals.approvalIds = approvalIds.sort()
       }
-      signals.details = rowDetails(threads, parents, signals.quiet)
+      signals.details = rowDetails(
+        threads,
+        parents,
+        signals.quiet,
+        now,
+        sidebarMode === 'inflight',
+      )
       signals.repos = repositories(
         env,
         layoutGroups,
@@ -678,6 +710,7 @@ function listen(ws, projection, origin) {
     if (
       row.group &&
       row.group.id !== IN_FLIGHT_GROUP.id &&
+      row.group.id !== PINNED_GROUP.id &&
       row.group.id !== LEGACY_ATTENTION_GROUP.id &&
       row.created >= since &&
       !handled.has(row.id)
@@ -742,6 +775,48 @@ function listen(ws, projection, origin) {
               id,
               'orchestration.dispatchCommand',
               workingCommand(move, randomUUID()),
+            )
+          }
+          return
+        }
+      }
+      // Pinned comes first. Its threads are off limits to the other planners.
+      if (sidebarMode === 'inflight' || Object.keys(ledger.pinned).length) {
+        const state = () =>
+          JSON.stringify([
+            ledger.pinned,
+            ledger.inFlight,
+            ledger.quiet.records,
+            ledger.working,
+          ])
+        const prior = state()
+        const plan = pinnedPlan({
+          env,
+          threads,
+          parents: allowed.families ? parents : undefined,
+          groups,
+          projects,
+          records: ledger.pinned,
+          inFlight: ledger.inFlight,
+          quiet: ledger.quiet,
+          working: ledger.working,
+          handled,
+          since,
+          awaitingEcho,
+          reservedIds: blockedLegacyIds,
+          drain: drain || sidebarMode !== 'inflight',
+        })
+        for (const id of plan.reserved) blockedLegacyIds.add(id)
+        if (prior !== state()) persist()
+        if (plan.moves.length) {
+          armSettle(earliest)
+          for (const pinnedMove of plan.moves) {
+            const id = String(++serial)
+            pending.set(id, { pinnedMove, started: Date.now() })
+            rpc(
+              id,
+              'orchestration.dispatchCommand',
+              workingCommand(pinnedMove, randomUUID()),
             )
           }
           return
@@ -1088,6 +1163,9 @@ function listen(ws, projection, origin) {
       // remains on disk for repair on a later install.
       return close(
         inFlightRemaining ||
+          Object.entries(ledger.pinned).some(
+            ([id, v]) => !v.skip && threads.has(id),
+          ) ||
           Object.entries(ledger.working).some(
             ([id, v]) => !v.skip && threads.has(id),
           ) ||
@@ -1134,6 +1212,7 @@ function listen(ws, projection, origin) {
           awaitingEcho,
           inFlight: ledger.inFlight,
           inFlightId: IN_FLIGHT_GROUP.id,
+          pinnedId: PINNED_GROUP.id,
           reservedIds: blockedLegacyIds,
         })
       : []
@@ -1234,7 +1313,9 @@ function listen(ws, projection, origin) {
             save,
             groups: () =>
               new Set([
-                ...(sidebarMode === 'inflight' ? [IN_FLIGHT_GROUP.id] : []),
+                ...(sidebarMode === 'inflight'
+                  ? [IN_FLIGHT_GROUP.id, PINNED_GROUP.id]
+                  : []),
                 ...reviewOwners(env, read('groups')).flatMap(
                   ({ owner, review }) => [owner.id, review.id],
                 ),
@@ -1297,6 +1378,7 @@ function listen(ws, projection, origin) {
     const { change } = entry
     pending.delete(message.requestId)
     if (
+      entry.pinnedMove ||
       entry.quietMove ||
       entry.reviewMove ||
       entry.inFlightMove ||
@@ -1305,32 +1387,31 @@ function listen(ws, projection, origin) {
     ) {
       if (message.exit._tag !== 'Success') return close(true)
       const move =
+        entry.pinnedMove ||
         entry.inFlightMove ||
         entry.legacyAttentionMove ||
         entry.reviewMove ||
         entry.quietMove ||
         entry.move
-      const kind = entry.inFlightMove
-        ? 'inFlight'
-        : entry.legacyAttentionMove
-          ? 'attention'
-          : entry.reviewMove
-            ? 'review'
-            : entry.quietMove
-              ? 'quiet'
-              : 'working'
+      const kind = entry.pinnedMove
+        ? 'pinned'
+        : entry.inFlightMove
+          ? 'inFlight'
+          : entry.legacyAttentionMove
+            ? 'attention'
+            : entry.reviewMove
+              ? 'review'
+              : entry.quietMove
+                ? 'quiet'
+                : 'working'
       const targetLedger =
-        kind === 'inFlight'
-          ? ledger.inFlight
-          : kind === 'attention'
-            ? ledger.attention
-            : kind === 'review'
-              ? ledger.review
-              : kind === 'quiet'
-                ? ledger.quiet.records
-                : ledger.working[move.id]
-                  ? ledger.working
-                  : null
+        kind === 'quiet'
+          ? ledger.quiet.records
+          : kind !== 'working'
+            ? ledger[kind]
+            : ledger.working[move.id]
+              ? ledger.working
+              : null
       const enter = kind === 'working' ? !move.after : !!move.enter
       // Clear any non-skip In Flight record after launch-group consolidation
       // moves a thread to its owner so it re-enters cleanly on the next echo.
@@ -1351,8 +1432,12 @@ function listen(ws, projection, origin) {
         before: move.before,
         expected: move.after,
       })
-      if (kind === 'inFlight') {
-        if (move.after && !sameGroup(move.after, IN_FLIGHT_GROUP))
+      if (kind === 'inFlight' || kind === 'pinned') {
+        if (
+          move.after &&
+          !sameGroup(move.after, IN_FLIGHT_GROUP) &&
+          !sameGroup(move.after, PINNED_GROUP)
+        )
           handled.add(move.id)
       } else {
         handled.add(move.id)

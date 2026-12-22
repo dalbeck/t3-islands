@@ -171,6 +171,13 @@ export function threadFor(t) {
       t.lineage?.sideChat ||
       t.lineage?.workflowStep
     ),
+    ...(t.pinnedAt && !closed && !t.snoozedAt && !t.snoozedUntil
+      ? {
+          pinned: true,
+          pinnedAt: Date.parse(t.pinnedAt),
+          ...(typeof t.pinOrderKey === 'string' && { pinOrder: t.pinOrderKey }),
+        }
+      : {}),
     excluded: outsideActive || t.createdBy === 'system',
     groupedActive: !!t.group && !outsideActive,
     run: t.activeRunId || t.latestRunId || null,
@@ -209,6 +216,7 @@ export function select({
   awaitingEcho,
   inFlight,
   inFlightId,
+  pinnedId,
   reservedIds,
 }) {
   const candidates = []
@@ -222,6 +230,8 @@ export function select({
       (inFlight?.[t.id] && !inFlight[t.id].skip)
     )
       continue
+    // A pinned thread can still need filing once it leaves Pinned.
+    if (t.group && t.group.id === pinnedId) continue
     // Keep unrecorded In Flight rows eligible for adoption once their owner
     // resolves instead of marking them handled prematurely.
     if (mode === 'inflight' && inFlightId && t.group?.id === inFlightId)

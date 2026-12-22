@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { groupID, threadID } from './families.mjs'
 import { IN_FLIGHT_GROUP } from './in-flight.mjs'
+import { PINNED_GROUP } from './pinned.mjs'
 import { repositoryName } from './repositories.mjs'
+
+const shelves = [IN_FLIGHT_GROUP.id, PINNED_GROUP.id]
 
 const ownerSegment = /^[a-z0-9_.-]{1,255}$/i
 const validOwner = (s) =>
@@ -178,7 +181,7 @@ export async function linkedRows(list, environmentId, groups) {
     (t) =>
       groups.has(t.group?.id) &&
       !t.archivedAt &&
-      !t.pinned &&
+      (!t.pinned || shelves.includes(t.group.id)) &&
       !t.snoozed &&
       !t.settled &&
       threadID.test(t.threadId),
@@ -196,7 +199,11 @@ export async function linkedRows(list, environmentId, groups) {
       t.createdBy === 'agent' && t.creationSource === 'mcp' && !t.parentThreadId
         ? Date.parse(t.createdAt)
         : NaN
-    const launched = Number.isFinite(launchedAt) ? { launchedAt } : {}
+    const launched = {
+      ...(Number.isFinite(launchedAt) && { launchedAt }),
+      // This Mac can't move the thread, and T3 moves its whole group for a pin.
+      ...(t.pinned && t.group.id === IN_FLIGHT_GROUP.id && { pinned: true }),
+    }
     if (label) {
       rows.push({
         environmentId,
@@ -206,8 +213,8 @@ export async function linkedRows(list, environmentId, groups) {
         ...(owner ? { owner } : {}),
         ...launched,
       })
-    } else if (t.group.id === IN_FLIGHT_GROUP.id) {
-      // Retain repo-less remote In Flight rows so they receive a stable slot.
+    } else if (shelves.includes(t.group.id)) {
+      // Retain repo-less remote In Flight and Pinned rows so they receive a stable slot.
       rows.push({
         environmentId,
         threadId: t.threadId,

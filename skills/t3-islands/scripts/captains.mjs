@@ -9,6 +9,7 @@ import {
   inFlightRail,
   inFlightRowCSS,
 } from './in-flight.mjs'
+import { pinnedCSS, pinnedCoreCSS } from './pinned.mjs'
 import { quietCSS } from './quiet.mjs'
 import { updateCSS } from './update.mjs'
 import { packer, shortRefLength } from './compact.mjs'
@@ -103,7 +104,7 @@ const branch = encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M4 3v5a4 4 0 0 0 4 4h8m-4-4 4 4-4 4" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
 )
 
-function splitMarkers(env, { captains = [], children = [] } = {}, mode = 'bands') {
+function splitMarkers(env, { captains = [], children = [], pinned, inFlight } = {}, mode = 'bands') {
   function icon(ids, mask, sections) {
     if (!ids.length) return ''
     const refs = ids.map((id) => rowRef(env, id))
@@ -121,7 +122,7 @@ function splitMarkers(env, { captains = [], children = [] } = {}, mode = 'bands'
   pointer-events: none;
 }`
   }
-  const both = ':is([data-sidebar-section="working"],[data-sidebar-section="active"])'
+  const both = `:is([data-sidebar-section="working"],[data-sidebar-section="active"]${pinned || inFlight?.pinned ? ',[data-sidebar-section="pinned"]' : ''})`
   return (
     icon(captains, shield, mode === 'inflight' ? both : '[data-sidebar-section="working"]') +
     icon(children, branch, both)
@@ -153,7 +154,7 @@ function approvalCSS(env, ids = []) {
     throw Error('Invalid approval scope')
   const refs = ids.map((id) => `[data-thread-item="${env}:${id}"]`)
   return `
-[data-slot="sidebar"] li:is(${refs.join(',')}):is([data-sidebar-section="active"],[data-sidebar-section="working"]) [data-testid="sidebar-row-outline"] {
+[data-slot="sidebar"] li:is(${refs.join(',')}):is([data-sidebar-section="active"],[data-sidebar-section="working"],[data-sidebar-section="pinned"]) [data-testid="sidebar-row-outline"] {
   background-image: linear-gradient(color-mix(in srgb, var(--warning) 9%, transparent), color-mix(in srgb, var(--warning) 9%, transparent));
 }`
 }
@@ -252,11 +253,58 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
   const packedInFlightDetail = inFlightLayout
     ? pack(inFlightDetailCSS(env, inFlightLayout, owners ? '' : marker, !!owners))
     : ''
+  const pinned = mode === 'inflight' ? sidebar?.pinned : undefined
+  // A pin that can't move, such as a linked Mac's, takes all of In Flight to
+  // T3's pinned section. Style the group there as well.
+  const shelves = [
+    pinned,
+    inFlightLayout?.pinned && {
+      ...inFlightLayout,
+      counts: repos?.totals?.[inFlightId],
+      inline: (repos?.inline ?? []).filter((e) => e.group === inFlightId),
+    },
+  ].filter(Boolean)
+  const packedPinnedCore = shelves.map((s) => pack(pinnedCoreCSS(s))).join('')
+  const packedPinned =
+    packedPinnedCore +
+    shelves
+      .map((s) =>
+        pack(
+          pinnedCSS(
+            env,
+            s,
+            railCSS(
+              env,
+              [],
+              // A Captain with only lent children needs its shield too.
+              s.lent
+                ? {
+                    ...s,
+                    families: [
+                      ...s.families,
+                      ...s.lent
+                        .filter((l) => !s.families.some((f) => f.parent === l.parent))
+                        .map((l) => ({ parent: l.parent, children: l.items.map((i) => i.key) })),
+                    ],
+                  }
+                : s,
+              sidebar?.linkedEnvironments,
+            ),
+            inFlightRowCSS(s.id, s !== pinned),
+            inFlightSlotCount,
+          ),
+        ),
+      )
+      .join('')
   // Managed themes draw all shields and rails once. See railCSS.
   const rails = (fams) =>
     owners ? pack(railCSS(env, fams, inFlightLayout, sidebar?.linkedEnvironments)) : ''
   const packedSplit =
-    packedQuiet + packedMarkers + packedInFlightCore + packedInFlightDetail
+    packedQuiet +
+    packedMarkers +
+    packedInFlightCore +
+    packedInFlightDetail +
+    packedPinned
   const packedAlone = rails([]) + packedSplit
   const packedDetails = pack(
     detailCSS(env, sidebar) + inFlightRowCSS(inFlightId),
@@ -473,7 +521,8 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
     }
     // Bounded tiered structural fallback: shed In Flight slots, then unbounded
     // split markers, then Quiet, preserving In Flight core header+member order.
-    const minimalCore = inFlightId ? pack(inFlightCoreCSS(inFlightId)) : ''
+    const minimalCore =
+      (inFlightId ? pack(inFlightCoreCSS(inFlightId)) : '') + packedPinnedCore
     const structuralTiers = [
       packedQuiet + packedMarkers + minimalCore,
       packedQuiet + minimalCore,
