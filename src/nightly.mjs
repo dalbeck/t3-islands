@@ -6,12 +6,13 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const record = new URL('./nightly.json', import.meta.url)
 const repo = 'pingdotgg/t3code'
 
-function installedTag() {
+export function installedTag() {
   const plist = '/Applications/T3 Code (Nightly).app/Contents/Info.plist'
   const args = ['-extract', 'CFBundleShortVersionString', 'raw', plist]
   return 'v' + execFileSync('/usr/bin/plutil', args, { encoding: 'utf8' }).trim()
@@ -63,4 +64,4 @@ function main() {
   process.exitCode = 1
 }
 
-main()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
