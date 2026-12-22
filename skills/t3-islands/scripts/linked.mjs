@@ -191,6 +191,12 @@ export async function linkedRows(list, environmentId, groups) {
     const gitHost = ['github', 'gitlab'].includes(identity?.provider)
     const label = gitHost ? repositoryName(identity) : undefined
     const owner = gitHost && validOwner(identity?.owner) ? identity.owner : undefined
+    // Lets the helper look for a Captain on this Mac. See linked-launches.mjs.
+    const launchedAt =
+      t.createdBy === 'agent' && t.creationSource === 'mcp' && !t.parentThreadId
+        ? Date.parse(t.createdAt)
+        : NaN
+    const launched = Number.isFinite(launchedAt) ? { launchedAt } : {}
     if (label) {
       rows.push({
         environmentId,
@@ -198,6 +204,7 @@ export async function linkedRows(list, environmentId, groups) {
         group: t.group.id,
         label,
         ...(owner ? { owner } : {}),
+        ...launched,
       })
     } else if (t.group.id === IN_FLIGHT_GROUP.id) {
       // Retain repo-less remote In Flight rows so they receive a stable slot.
@@ -205,6 +212,7 @@ export async function linkedRows(list, environmentId, groups) {
         environmentId,
         threadId: t.threadId,
         group: t.group.id,
+        ...launched,
       })
     }
   }

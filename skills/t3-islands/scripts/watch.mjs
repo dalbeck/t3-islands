@@ -49,6 +49,11 @@ import {
   reviewPlan,
 } from './review-groups.mjs'
 import { linkedRefresh } from './linked.mjs'
+import {
+  linkedCaptains,
+  linkedLaunchTracker,
+  linkedSignals,
+} from './linked-launches.mjs'
 import { repositories } from './repositories.mjs'
 import { normalizeSidebarMode } from '../../../src/review.mjs'
 
@@ -171,6 +176,7 @@ const roles = read('captains', { env })
 if (roles.env !== env) throw Error('Captain environment mismatch')
 const parents = roles.parents ?? {}
 const launchWitnesses = roles.launchWitnesses ?? {}
+const linkedParents = (roles.linkedParents ??= {})
 let families = roles.families ?? []
 let sidebar = roles.sidebar ?? {
   captains: [],
@@ -340,7 +346,7 @@ async function connect() {
     // The shell omits the sender of a top-level launch. Resolve only new
     // agent-created threads. Discard bodies immediately after finding the
     // first user message, and never mark anything read or delivered.
-    async function lookup(id) {
+    async function projection(id) {
       const data = await request(
         '/api/orchestration/threads/' + encodeURIComponent(id),
         {
@@ -350,16 +356,19 @@ async function connect() {
           },
         },
       )
-      return launchParent(id, data.projection)
+      return data.projection
     }
-    await listen(new WebSocket(url), lookup, origin)
+    await listen(new WebSocket(url), projection, origin)
   } finally {
     await linked?.close()
     cli('revoke', auth.sessionId)
   }
 }
 
-function listen(ws, lookup, origin) {
+// A linked Mac that stops answering must not hold a Captain in place.
+const linkedFreshMs = 300000
+
+function listen(ws, projection, origin) {
   const threads = new Map(),
     projects = new Map(),
     pending = new Map(),
@@ -368,6 +377,24 @@ function listen(ws, lookup, origin) {
     visitTime = new Map(),
     takeoverWait = new Map()
   const completion = completionTracker(threads, parents)
+  const linkedLaunches =
+    managed &&
+    !check &&
+    !groupsOnly &&
+    !drain &&
+    sidebarMode === 'inflight' &&
+    groupID.test(linkedEnvironmentId)
+      ? linkedLaunchTracker({
+          environmentId: linkedEnvironmentId,
+          threads,
+          parents: linkedParents,
+          lookup: projection,
+          changed: () => {
+            updateFamilies(true)
+            schedule()
+          },
+        })
+      : undefined
   const orphans = orphanTracker({
     env,
     threads,
@@ -488,7 +515,7 @@ function listen(ws, lookup, origin) {
         if (previous && previous.after > Date.now()) continue
         let sender
         try {
-          sender = await lookup(id)
+          sender = launchParent(id, await projection(id))
         } catch {
           /* retry separately from grouping */
         }
@@ -510,6 +537,20 @@ function listen(ws, lookup, origin) {
   const segPattern = /^[a-z0-9_.-]{1,255}$/i
   const validSeg = (s) =>
     typeof s === 'string' && segPattern.test(s) && s !== '.' && s !== '..'
+  const readLinkedRows = () =>
+    read('linked-repositories', []).filter(
+      (r) =>
+        groupID.test(r.environmentId) &&
+        threadID.test(r.threadId) &&
+        (r.group === IN_FLIGHT_GROUP.id
+          ? r.label === undefined || validSeg(r.label)
+          : validSeg(r.label)) &&
+        (r.owner === undefined || validSeg(r.owner)),
+    )
+  function heldCaptains(now) {
+    if (!(now - Date.parse(linked?.status.at) < linkedFreshMs)) return
+    return linkedCaptains(readLinkedRows(), linkedParents)
+  }
   function updateFamilies(changed = false, groups = read('groups')) {
     if (check) return
     if (groupsOnly) {
@@ -542,15 +583,12 @@ function listen(ws, lookup, origin) {
         IN_FLIGHT_GROUP.id,
       )
       const quiet = ledger.quiet.group
-      const linkedRows = read('linked-repositories', []).filter(
-        (r) =>
-          groupID.test(r.environmentId) &&
-          threadID.test(r.threadId) &&
-          (r.group === IN_FLIGHT_GROUP.id
-            ? r.label === undefined || validSeg(r.label)
-            : validSeg(r.label)) &&
-          (r.owner === undefined || validSeg(r.owner)),
-      )
+      const linkedRows = readLinkedRows()
+      delete signals.linkedEnvironments
+      const environments = new Set(linkedRows.map((r) => r.environmentId))
+      environments.delete(env)
+      if (environments.size)
+        signals.linkedEnvironments = [...environments].sort()
       const resolved = activeLayoutGroups(
         env,
         groups,
@@ -569,6 +607,11 @@ function listen(ws, lookup, origin) {
           linkedRows,
           next,
           ledger.inFlight,
+          linkedParents,
+        )
+        Object.assign(
+          signals,
+          linkedSignals(signals, threads, linkedRows, linkedParents, next),
         )
         signals.inFlightGroup = IN_FLIGHT_GROUP.id
         if (latchedRead.length) signals.latchedRead = latchedRead
@@ -771,6 +814,7 @@ function listen(ws, lookup, origin) {
           mode: 'inflight',
           drain,
           now,
+          heldCaptains: heldCaptains(now),
         })
         latchedRead = drain ? [] : infPlan.dwellingIds
         noteDeadline(infPlan.nextDeadline)
@@ -1067,6 +1111,8 @@ function listen(ws, lookup, origin) {
         return id
       })
     void resolveLaunches().catch(() => close(true))
+    if (allowed.families)
+      void linkedLaunches?.refresh(readLinkedRows(), now)?.catch(() => close(true))
     if (!check && managed && allowed.groups && allowed.families)
       orphans.refresh((tag, payload) => {
         const id = String(++serial)
@@ -1355,6 +1401,7 @@ function listen(ws, lookup, origin) {
     if (closed) return
     closed = true
     worker?.kill()
+    linkedLaunches?.stop()
     clearTimeout(debounce)
     clearTimeout(deadline)
     clearTimeout(settleTimer)

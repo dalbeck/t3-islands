@@ -157,6 +157,7 @@ if (
         'watch.mjs',
         'in-flight.mjs',
         'linked.mjs',
+        'linked-launches.mjs',
         'review-groups.mjs',
         'auto-group.mjs',
         'model.mjs',

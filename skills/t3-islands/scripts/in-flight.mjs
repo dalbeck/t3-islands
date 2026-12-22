@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
 import { isUnreadFailure } from './auto-group.mjs'
-import { groupID, isClosedThread, threadID } from './families.mjs'
+import {
+  groupID,
+  isClosedThread,
+  isLinkedKey,
+  rowRef,
+  threadID,
+} from './families.mjs'
 import { ownerKey } from './model.mjs'
 import { buildPairLookup, reviewGroup } from './review-groups.mjs'
 import {
@@ -215,6 +221,7 @@ export function inFlightPlan({
   mode = 'bands',
   drain = false,
   now = Date.now(),
+  heldCaptains,
 }) {
   const { byGroupId, byEffectiveGroup, conflict } = buildGroupIndex(
     threads,
@@ -675,9 +682,10 @@ export function inFlightPlan({
 
   const effectiveDeadlines = new Map(ownDeadlines)
   for (const t of placedInGroup) {
-    const kids = childrenByParent.get(t.id)
-    if (!kids?.length) continue
-    let holdParent = false
+    const kids = childrenByParent.get(t.id) ?? []
+    // The other Mac decides when a linked child leaves. Follow it.
+    let holdParent = !!heldCaptains?.has(t.id)
+    if (!kids.length && !holdParent) continue
     let maxChildDeadline = -Infinity
     for (const cid of kids) {
       if (activePlaced.has(cid) || enteringActiveIds.has(cid)) {
@@ -737,6 +745,7 @@ export function buildInFlightLayout(
   linked = [],
   families = [],
   records = {},
+  linkedParents = {},
 ) {
   const id = IN_FLIGHT_GROUP.id
   const inFlightFamilies = families.filter((f) => f.group === id)
@@ -752,6 +761,16 @@ export function buildInFlightLayout(
     return Number.isSafeInteger(s) && s > 0 ? s : Number.MAX_SAFE_INTEGER
   }
 
+  // Linked children by Captain. A missing Captain leaves its child separate.
+  const linkedByParent = new Map()
+  for (const { environmentId, threadId, group } of linked) {
+    const key = environmentId + ':' + threadId
+    const parent = linkedParents[key]
+    if (group !== id || !parent || !isLinkedKey(key)) continue
+    if (!linkedByParent.has(parent)) linkedByParent.set(parent, new Set())
+    linkedByParent.get(parent).add(key)
+  }
+
   const units = []
   const seenKeys = new Set()
 
@@ -761,8 +780,10 @@ export function buildInFlightLayout(
     if (familyChildSet.has(t.id)) continue
     const key = env + ':' + t.id
     seenKeys.add(key)
-    const kids = familyByParent.get(t.id)
-    if (kids?.length) {
+    const kids = familyByParent.get(t.id) ?? []
+    const linkedKids = [...(linkedByParent.get(t.id) ?? [])].sort()
+    for (const kid of linkedKids) seenKeys.add(kid)
+    if (kids.length || linkedKids.length) {
       const sortedKids = [...kids]
         .filter((cid) => threadID.test(cid))
         .sort((a, b) => seqOf(a) - seqOf(b) || a.localeCompare(b))
@@ -770,7 +791,7 @@ export function buildInFlightLayout(
       units.push({
         kind: 'family',
         parent: t.id,
-        children: sortedKids,
+        children: [...sortedKids, ...linkedKids],
         seq: unitSeq,
         key,
       })
@@ -798,7 +819,10 @@ export function buildInFlightLayout(
     if (unit.kind === 'family') {
       items.push({ key: unit.key, slot: ++slot })
       for (const cid of unit.children) {
-        items.push({ key: env + ':' + cid, slot: ++slot })
+        items.push({
+          key: isLinkedKey(cid) ? cid : env + ':' + cid,
+          slot: ++slot,
+        })
       }
       orderedFamilies.push({ parent: unit.parent, children: unit.children })
     } else {
@@ -968,13 +992,8 @@ export function inFlightDetailCSS(env, layout, marker = '', sharedRails = false)
   for (const family of families) {
     if (!threadID.test(family.parent) || !family.children?.length)
       throw Error('Invalid In Flight family')
-    for (const cid of family.children) {
-      if (!threadID.test(cid)) throw Error('Invalid In Flight family member')
-    }
-    const pRef = `[data-thread-item="${env}:${family.parent}"]`
-    const cRefs = family.children.map(
-      (cid) => `[data-thread-item="${env}:${cid}"]`,
-    )
+    const pRef = rowRef(env, family.parent)
+    const cRefs = family.children.map((cid) => rowRef(env, cid))
     const parent = `li${pRef}[data-sidebar-section="active"]`
     const pSel = `${parent}:has(${row})`
     const children = `li:is(${cRefs.join(',')})[data-sidebar-section="active"]`

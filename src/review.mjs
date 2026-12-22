@@ -361,7 +361,15 @@ function neutralCSS(ids) {
 }`
 }
 
-function compactCSS(env) {
+// Match a decorative rail on any row this helper lays out.
+export function rowScope(env, linked = []) {
+  const all = [env, ...linked]
+  if (all.some((id) => !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id))) throw Error('Invalid environment')
+  const refs = all.map((id) => `[data-thread-item^="${id}:"]`)
+  return refs.length > 1 ? `:is(${refs.join(',')})` : refs[0]
+}
+
+function compactCSS(env, linked) {
   if (!groupID.test(env)) return ''
   return `
 /* Redraw Nightly's working and waiting glyphs in their native 24-unit viewBox.
@@ -424,7 +432,7 @@ function compactCSS(env) {
 }
 /* Keep the native alignment and drag targets. Only a rendered Captain
    with a visible child opts its decorative rail back in. */
-[data-slot="sidebar"] li[data-sidebar-section="active"][data-thread-item^="${env}:"]
+[data-slot="sidebar"] li[data-sidebar-section="active"]${rowScope(env, linked)}
   > span.start-3[aria-hidden="true"] {
   visibility: var(--islands-family-rail, hidden);
 }
@@ -454,7 +462,7 @@ export function ownerStyleShared(
   attention,
   quietID = groups[env + '/quiet']?.id,
   reviewOwners = {},
-  { mode = 'bands', inFlightID = groups[env + '/in-flight']?.id, pack = compactRules } = {},
+  { mode = 'bands', inFlightID = groups[env + '/in-flight']?.id, pack = compactRules, linked } = {},
 ) {
   mode = normalizeSidebarMode(mode)
   const envPrefix = env + '/'
@@ -472,7 +480,7 @@ export function ownerStyleShared(
   const tail =
     attentionCSS(env, ids, attention, mode, inFlightID) +
     neutralCSS([other, reviewOwners[other]].filter(Boolean)) +
-    compactCSS(env)
+    compactCSS(env, linked)
   const logos = []
   // Small local PNGs are generated from the host's cached account images.
   for (const [key, group] of owners) {

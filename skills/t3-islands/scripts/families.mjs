@@ -137,6 +137,23 @@ export function sidebarSignals(threads, parents, mode = 'bands') {
   }
 }
 
+// A thread on a linked Mac is always written as "environment:thread".
+export function isLinkedKey(key) {
+  return (
+    typeof key === 'string' &&
+    key[36] === ':' &&
+    groupID.test(key.slice(0, 36)) &&
+    threadID.test(key.slice(37))
+  )
+}
+
+// One row on this Mac or a linked Mac, for use in a selector.
+export function rowRef(env, id) {
+  if (!groupID.test(env) || !(threadID.test(id) || isLinkedKey(id)))
+    throw Error('Invalid family member')
+  return `[data-thread-item="${isLinkedKey(id) ? id : env + ':' + id}"]`
+}
+
 const list = '[data-slot="sidebar"] ul[role="presentation"]'
 const active = 'li[data-sidebar-section="active"]'
 const signal = '.text-success-foreground mask > path[d="m7.5 12 3 3 6-6"]'
