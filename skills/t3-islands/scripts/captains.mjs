@@ -10,6 +10,7 @@ import {
   inFlightRowCSS,
 } from './in-flight.mjs'
 import { quietCSS } from './quiet.mjs'
+import { updateCSS } from './update.mjs'
 import { packer, shortRefLength } from './compact.mjs'
 import { normalizeSidebarMode, ownerStyleShared } from '../../../src/review.mjs'
 import { childRail, familyCSS, groupID, threadID } from './families.mjs'
@@ -244,7 +245,8 @@ export function captainThemeCompiler(env, families = [], sidebar, owners) {
   // Split structural CSS into explicit fallback tiers and keep optional status
   // overlays separate so status growth can never displace headings or In Flight.
   const pack = (rules) => (rules && packRules ? packRules(rules) : rules || '')
-  const packedQuiet = pack(quietCSS(sidebar?.quiet))
+  const packedQuiet =
+    pack(quietCSS(sidebar?.quiet)) + pack(updateCSS(sidebar?.update))
   const packedMarkers = pack(splitMarkers(env, sidebar, mode))
   const packedInFlightCore = inFlightId
     ? pack(inFlightCoreCSS(inFlightId, inFlightSlotCount + 1))

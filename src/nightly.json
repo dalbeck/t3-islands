@@ -33,6 +33,8 @@
     "apps/web/src/components/ui/command.tsx": "538173c0a8428363400a06a8274d34aea091cf34",
     "apps/web/src/components/ui/menu.tsx": "e2df68acda96537512a83edf352b565ec90e2452",
     "apps/web/src/components/ui/select.tsx": "53b5fbc86cf270c50f52a0cec0666bfa225e1882",
-    "apps/web/src/components/usage/UsageLimitsPooled.tsx": "c78a3204ffaeb20f53e954f70f541fc8306dad87"
+    "apps/web/src/components/usage/UsageLimitsPooled.tsx": "c78a3204ffaeb20f53e954f70f541fc8306dad87",
+    "apps/web/src/components/sidebar/SidebarChrome.tsx": "a98b2330dcf6eeefc8b1edfebb7655bcaf51df55",
+    "apps/web/src/components/ui/sidebar.tsx": "b29b15f709295841ddcfdc833af8c9ebda51ddd4"
   }
 }

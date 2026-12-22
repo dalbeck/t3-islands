@@ -18,7 +18,17 @@ Setup stops before changing anything if a requirement is missing, and says how t
 
 The helper files new threads into owner groups. To file the ungrouped threads you already have, add `--include-existing`. Pinned, snoozed, settled, and manually grouped threads stay where they are.
 
-**To update,** pull the latest version and run the same command. It keeps your groups, settings, and selected Islands theme. It replaces the eight published Islands themes and saves the previous copies under `~/.local/share/t3-islands/history/`.
+**To update,** run this. It downloads the latest [release](https://github.com/dalbeck/t3-islands/releases) and runs its setup.
+
+```sh
+~/.local/share/t3-islands/update
+```
+
+When a release comes out, the helper shows this command at the bottom of T3's sidebar and sends one macOS notification. You can also ask an agent in T3 to run it. Nothing installs on its own. If you have 0.2.0 or earlier, pull this repository and run setup again to get the command.
+
+An update keeps your groups, settings, and selected Islands theme. It replaces the eight published Islands themes and saves the previous copies under `~/.local/share/t3-islands/history/`.
+
+To turn off the update check, add `"updateCheck": false` to `~/.local/share/t3-islands/auto-config.json` and run setup again.
 
 **To remove the helper,** run `node skills/t3-islands/scripts/launch-agent.mjs remove`. Your groups stay.
 
@@ -138,11 +148,11 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 1. Set `release` in [version.mjs](skills/t3-islands/scripts/version.mjs) in the pull request that prepares the release.
 2. After it merges, tag that commit on `main` and publish a GitHub release with the eight files from `themes/`.
-3. In the notes, name the T3 Nightly you tested. Tell Mac users to rerun setup and everyone else to republish the theme files.
+3. In the notes, name the T3 Nightly you tested. Publishing the release tells every Mac with the helper that it is available, so check the draft first. Tell Mac users to run the update command and everyone else to republish the theme files.
 
 ```sh
 git switch main && git pull
-gh release create v0.2.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.2.0 --generate-notes --draft
+gh release create v0.3.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.3.0 --generate-notes --draft
 ```
 
 ## License

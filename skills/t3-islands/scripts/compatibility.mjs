@@ -321,16 +321,23 @@ export function checkThemes(dir, ids) {
   })
 }
 export function warn() {
+  notify(
+    'Compatibility check needs attention. See ~/.local/share/t3-islands/compatibility.json',
+  )
+}
+// Pass only fixed text here. It becomes part of an AppleScript string.
+export function notify(message) {
+  if (/["\\\n]/.test(message)) throw Error('Invalid notification')
   try {
     execFileSync(
       '/usr/bin/osascript',
       [
         '-e',
-        'display notification "Compatibility check needs attention. See ~/.local/share/t3-islands/compatibility.json" with title "T3 Islands"',
+        `display notification "${message}" with title "T3 Islands"`,
       ],
       { timeout: 5000, stdio: 'ignore' },
     )
   } catch {
-    /* The report is available even with notifications disabled. */
+    /* The report and sidebar work even with notifications disabled. */
   }
 }

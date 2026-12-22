@@ -9,7 +9,7 @@ Default to a read-only board. Use the current local T3 environment only. No app 
 
 ## Install or update
 
-On macOS, a request to install or update T3 Islands covers the themes and the helper, unless the user asks for the theme only. Run `node skills/t3-islands/scripts/setup.mjs` at the repository root. It works from any agent and needs no board snapshot. Finish only when it prints that the helper is connected. If it lists missing requirements, resolve or relay each one. Ask the user to turn on Thread groups themselves. Setup replaces the published Islands themes, keeps the selected one and backs up the previous files. Add `--include-existing` only if the user wants their current ungrouped threads filed. Never publish the files in `themes/` over an installation that has the helper.
+On macOS, a request to install or update T3 Islands covers the themes and the helper, unless the user asks for the theme only. Run `node skills/t3-islands/scripts/setup.mjs` at the repository root. It works from any agent and needs no board snapshot. For an update on a Mac that already has `~/.local/share/t3-islands/update`, run that instead, unless the user wants their checkout installed. Finish only when it prints that the helper is connected. If it lists missing requirements, resolve or relay each one. Ask the user to turn on Thread groups themselves. Setup replaces the published Islands themes, keeps the selected one and backs up the previous files. Add `--include-existing` only if the user wants their current ungrouped threads filed. Never publish the files in `themes/` over an installation that has the helper.
 
 ## Refresh the board
 

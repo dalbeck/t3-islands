@@ -58,9 +58,11 @@ import {
   inspect,
   safety,
   featureReport,
+  notify,
   warn,
 } from './compatibility.mjs'
 import { recoverThemes } from './recovery.mjs'
+import { updateCommand, updateTracker } from './update.mjs'
 import { currentVersion } from './version.mjs'
 process.umask(0o077)
 const version = currentVersion()
@@ -85,6 +87,7 @@ const {
   quietGroup,
   linkedEnvironmentId,
   sidebarMode: rawSidebarMode = 'bands',
+  updateCheck = true,
 } = read('auto-config')
 const sidebarMode = normalizeSidebarMode(rawSidebarMode)
 const retiredSidebarMode =
@@ -200,6 +203,22 @@ function persistWitnesses() {
 }
 let markerStatus = 'idle'
 let refreshAfter = 0
+const updates = updateTracker({
+  version,
+  state: read('update', {}),
+  save: (state) => save('update', state),
+  notify: (latest) =>
+    notify(`Islands ${latest} is available. Run ${updateCommand} in Terminal.`),
+  changed: () => {
+    refreshAfter = 0
+    refreshCaptains()
+  },
+})
+// Added when publishing only. The saved sidebar state never mentions it.
+function withUpdate() {
+  const update = updateCheck === true && updates.available()
+  return update ? { ...sidebar, update } : sidebar
+}
 function refreshCaptains() {
   if (
     check ||
@@ -218,7 +237,7 @@ function refreshCaptains() {
       families,
       undefined,
       managed
-        ? { groups: read('groups'), marks: read('marks', {}), sidebar }
+        ? { groups: read('groups'), marks: read('marks', {}), sidebar: withUpdate() }
         : undefined,
     )
   } catch {
@@ -248,6 +267,7 @@ const report = (state) => {
       markers: markerStatus,
       logos: ledger.logos?.length || 0,
       compatibility: compatibility.missing || [],
+      update: (updateCheck === true && updates.available()) || null,
     })
 }
 const ledger = read('auto-history', { env, handled: [], assignments: [] })
@@ -1363,6 +1383,7 @@ function listen(ws, lookup, origin) {
       return close(true)
     if (managed && ready && !check) {
       void linked?.tick()
+      if (updateCheck === true) void updates.tick()
       try {
         if (
           installedApp().stamp !== installed?.stamp ||

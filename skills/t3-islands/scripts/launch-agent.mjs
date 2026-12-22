@@ -5,6 +5,7 @@ import {
   copyFileSync,
   readFileSync,
   writeFileSync,
+  chmodSync,
   existsSync,
   rmSync,
   accessSync,
@@ -141,6 +142,7 @@ if (
         }
       }
       rmSync(plist, { force: true })
+      rmSync(join(root, 'update'), { force: true })
       console.log('Automatic grouping disabled. Existing groups retained.')
     } else {
       mkdirSync(bin, { recursive: true })
@@ -171,6 +173,7 @@ if (
         'compatibility.mjs',
         'recovery.mjs',
         'version.mjs',
+        'update.mjs',
       ])
         copyFileSync(new URL(f, import.meta.url), join(bin, f))
       const version = describe()
@@ -183,6 +186,14 @@ if (
         '/opt/homebrew/bin/node',
         '/usr/local/bin/node',
       ])
+      // A short, stable path for people and agents to run.
+      const sh = (s) => `'${s.replaceAll("'", `'\\''`)}'`
+      const updater = join(root, 'update')
+      writeFileSync(
+        updater,
+        `#!/bin/sh\nexec ${sh(node)} ${sh(join(bin, 'update.mjs'))} "$@"\n`,
+      )
+      chmodSync(updater, 0o700)
       // launchd starts with a bare PATH, so name the folder that has t3.
       const t3 = findCommand('t3')
       const path = [
