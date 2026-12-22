@@ -2,9 +2,13 @@
 
 Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https://blog.jetbrains.com/platform/2025/12/meet-the-islands-theme-the-new-default-look-for-jetbrains-ides/). They style the desktop app and its web interface. Mobile keeps its existing appearance.
 
+![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
+
 ## Install on a Mac
 
 The full setup has two parts, and you need both. The themes set the look. The macOS helper groups threads by owner, connects parent threads to their children, and keeps the sidebar sections in order. Without the helper, those sidebar features are missing.
+
+![A close view of the sidebar. Running threads sit under Working, a finished one under Review, and a parent thread connects to its two children under Active.](docs/images/sidebar.png)
 
 1. Open T3 Code from `/Applications`. The helper needs Node.js 24 and the `t3` command.
 2. Turn on **Settings → Labs → Thread groups**.
@@ -46,6 +50,8 @@ t3 theme show
 Look for `Environment theme: "islands"`. To try another theme, substitute its file from the tables below.
 
 ## Choose a theme
+
+![All eight themes, each split between its dark and light versions: Islands, Islands Tinted, T3 Code, T3 Chat, Grove, Ocean, Ember and Iris.](docs/images/palettes.png)
 
 | Theme | Appearance |
 | --- | --- |
