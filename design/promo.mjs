@@ -5,6 +5,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { marker } from '../skills/t3-islands/scripts/captains.mjs'
+import { headingCSS } from '../skills/t3-islands/scripts/repositories.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const comp = read('islands.html')
@@ -18,8 +20,8 @@ function palette(file, mode) {
   const start = theme.css.indexOf(mode === 'dark' ? ':root.dark {' : ':root:not(.dark) {')
   const own = (name) => theme.css.slice(start).match(new RegExp(`--islands-${name}: ([^;]+);`))[1]
   const syntax = mode === 'dark'
-    ? { good: '#8ec39d', bad: '#f57e84', key: '#cf8e6d', str: '#6aab73', fn: '#56a8f5', shade: '#000' }
-    : { good: '#2a7044', bad: '#b8404a', key: '#0033b3', str: '#067d17', fn: '#00627a', shade: '#33415c' }
+    ? { good: '#8ec39d', bad: '#f57e84', key: '#cf8e6d', str: '#6aab73', fn: '#56a8f5', shade: '#000', bars: '#69bbff', pill: '#263f66', onpill: '#c5dcff' }
+    : { good: '#2a7044', bad: '#b8404a', key: '#0033b3', str: '#067d17', fn: '#00627a', shade: '#33415c', bars: '#1164bd', pill: '#dbe8ff', onpill: '#2354a3' }
   const vars = {
     canvas: colors.canvas, text: colors.text, muted: colors.textMuted, line: colors.border,
     accent: colors.accent, onaccent: colors.accentForeground, focus: colors.focus, well: colors.surface,
@@ -36,40 +38,46 @@ const path = (d, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24"><path d
 const mark = `<svg class="gh" viewBox="${github.box}">${github.layers
   .map((layer) => `<path fill="${layer.fill}" d="${layer.d}"/>`).join('')}</svg>`
 const pulse = 'M2 12h5l3-9 4 18 3-9h5'
-const eye = 'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 0-6 0a3 3 0 1 0 6 0'
 const folder = 'M3 6h6l2 2h10v12H3ZM3 11h18'
 const settled = 'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M8 12l3 3 5-6'
-const shield = 'M12 2.5l8 3v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z'
-const spin = '<b class="spin"></b>'
+// The helper's own Captain shield and repository icon.
+const drawing = (css) => css.match(/url\("data:image\/svg\+xml,[^"]+"\)/)[0]
+const shield = '<b class="shield"></b>'
+const repoIcon = '<b class="src"></b>'
+// The working bars from src/review.mjs, stopped partway through their animation.
+const bars = '<svg class="bars" viewBox="0 0 24 24"><path d="M4 8V16M12 3V21M20 8.5V15.5"/></svg>'
 const dot = '<b class="dot"></b>'
 
 const section = (glyph, name, count = '') =>
   `<div class="sec">${path(glyph)}${name}<span class="end">${count}</span></div>`
-const group = (name, count, open) =>
-  `<div class="grp">${icon(open ? 'ChevronDown' : 'ChevronRight')}${mark}<b>${name}</b><span class="end">${count}</span></div>`
-const repo = (name) => `<div class="repo">${name}<i></i></div>`
-const row = (title, meta, { cls = '', lead = '', end = '' } = {}) =>
-  `<div class="row ${cls}"><div class="t">${lead}<span>${title}</span><em>${end}</em></div>
-   <div class="m">${icon('Monitor')}<span>${meta}</span></div></div>`
+const group = (lead, name, count, { open, activity = '' } = {}) =>
+  `<div class="grp">${icon(open ? 'ChevronDown' : 'ChevronRight')}${lead}<b>${name}</b><span class="end"><tt>${activity}</tt><em>${count}</em></span></div>`
+const repo = (name) => `<div class="repo">${repoIcon}${name}<i></i></div>`
+const row = (title, meta, { cls = '', end = '' } = {}) =>
+  `<div class="row ${cls}">${cls === 'cap' ? shield : ''}<div class="t"><span>${title}</span>${end}</div><div class="m">${meta}</div></div>`
+const from = (name, detail = '') => `${repoIcon}<span>${name}</span><span>${detail}</span>`
+const tree = (id) => `${icon('Monitor')}<span>WT ${id}</span>`
 
+// In Flight mode, where running and finished threads share one group.
 const sidebar = `<aside class="isle side">
   <div class="find">${icon('Search')}Search<span class="end">${icon('ListFilter')}${icon('FolderPlus')}${icon('SquarePen')}</span></div>
-  ${section(pulse, 'Working', 2)}
-  ${row('Draw ferry routes on the map', 'ferry-map · 2m', { cls: 'on', end: spin })}
-  ${row('Speed up tide lookups', 'tide-tables · 6m', { end: spin })}
-  ${section(eye, 'Review', 1)}
-  ${group('demo-team', dot + '1', true)}
-  ${row('Add a high contrast legend', 'harbor-ui · PR #42', { end: dot })}
+  <div class="flight">
+  ${group(path(pulse), 'In Flight', 4, { open: true, activity: '◌ 3 ● 1' })}
+  ${row('Plan the spring release', from('ferry-map', '↳ 2  ◌ 1  ● 1'), { cls: 'cap', end: bars })}
+  ${row('Draw ferry routes on the map', from('ferry-map', 'WT 4b7e19'), { cls: 'kid on', end: bars })}
+  ${row('Add a high contrast legend', from('ferry-map', '&lt;1h'), { cls: 'kid last', end: dot })}
+  ${row('Speed up tide lookups', from('tide-tables'), { end: bars })}
+  </div>
   ${section(folder, 'Active')}
-  ${group('acme', '4', true)}
+  ${group(mark, 'acme', 4, { open: true })}
   ${repo('ferry-map')}
-  ${row('Plan the spring release', 'ferry-map · 18m', { cls: 'cap', lead: path(shield, 'shield'), end: '↳ 2' })}
-  ${row('Write the timetable import', 'ferry-map · 24m', { cls: 'kid' })}
-  ${row('Test holiday schedules', 'ferry-map · 31m', { cls: 'kid last' })}
+  ${row('Write the timetable import', tree('a03c5d'))}
+  ${row('Test holiday schedules', tree('91fe26'))}
   ${repo('tide-tables')}
-  ${row('Cache station forecasts', 'tide-tables · 1h', {})}
-  ${group('demo-team', '6')}
-  ${group('example-user', '3')}
+  ${row('Cache station forecasts', tree('c8d240'))}
+  ${row('Check the spring tide dates', tree('57ab0e'))}
+  ${group(mark, 'demo-team', 6)}
+  ${group(mark, 'example-user', 3)}
   <div class="foot">${section(settled, 'Settled', 12)}
   <div class="bar">${icon('Settings2')}${icon('GitPullRequest')}${icon('ChartNoAxesColumn')}</div></div>
 </aside>`
@@ -137,20 +145,24 @@ g{color:var(--good)}r{color:var(--bad)}k{color:var(--key)}s{color:var(--str);tex
 .side{background:var(--side);color:var(--sidetext);padding:6px 8px;display:flex;flex-direction:column;font-size:13px}
 .find{display:flex;gap:9px;align-items:center;padding:7px 8px 6px;color:var(--sidemuted)}
 .sec{display:flex;align-items:center;gap:7px;padding:9px 8px 5px;font-size:12px;font-weight:500;color:var(--sidemuted)}.sec .i{width:13px;height:13px}
-.grp{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px}.grp b{font-weight:650}.grp .end{font-size:12px;color:var(--sidemuted);gap:5px}
-.grp>.i{width:13px;height:13px;color:var(--sidemuted)}
-.repo{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sidemuted);padding:4px 8px 3px 28px}.repo i{flex:1;height:1px;background:var(--line)}
-.row{position:relative;padding:5px 8px 6px;border-radius:7px;line-height:19px}
-.row.on{background:var(--active)}.t{display:flex;align-items:center;gap:6px;font-weight:550}.t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.t em{margin-left:auto;font-style:normal;font-size:12px;font-weight:500;color:var(--sidemuted);display:flex}
-.m{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sidemuted)}.m .i{width:12px;height:12px}
-.shield{width:14px;height:14px;color:var(--focus);stroke-width:2.2}
-.cap .m{padding-left:20px}.kid{margin-left:22px}
-.kid::before{content:"";position:absolute;left:-7px;top:-6px;bottom:-1px;border-left:1.5px solid var(--edge)}
-.kid::after{content:"";position:absolute;left:-7px;top:6px;width:10px;height:9px;border:solid var(--edge);border-width:0 0 1.5px 1.5px;border-radius:0 0 0 5px}
-.kid.last::before{bottom:auto;height:14px}
-.spin{width:13px;height:13px;border-radius:50%;border:2px solid color-mix(in srgb,var(--focus) 28%,transparent);border-top-color:var(--focus);rotate:40deg}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);align-self:center}
+.flight{background:color-mix(in srgb,var(--focus) 7%,transparent);border-radius:9px;margin:3px 0 5px;padding-bottom:3px}
+.grp{display:flex;align-items:center;gap:7px;height:32px;padding:0 6px 0 8px}.grp b{font-weight:700}.grp>.i{width:15px;height:15px;color:var(--sidemuted)}.grp>.i:first-child{width:12px;height:12px}
+.grp em{font-style:normal;font-size:12px;font-weight:600;min-width:22px;height:22px;display:grid;place-items:center;border-radius:99px;background:var(--pill);color:var(--onpill)}
+tt,.m{font:500 11.5px/17px 'JetBrains Mono',monospace;color:var(--sidemuted);white-space:pre}
+.repo{display:flex;align-items:center;gap:8px;font:500 12.8px/30px 'JetBrains Mono',monospace;letter-spacing:-.025em;padding:0 10px 0 4px}.repo i{flex:1;height:1px;background:var(--line)}
+.src{width:16px;height:16px;flex:none;background:${drawing(headingCSS)} center/contain no-repeat}.m .src{width:14px;height:14px}
+.row{position:relative;padding:3px 9px 5px 28px;border-radius:7px;margin-bottom:1px}
+.row.on{background:var(--active)}.t{display:flex;align-items:center;gap:6px;font-size:14px;line-height:23px;font-weight:500}.t span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m{display:flex;align-items:center;gap:6px}.m .i{width:13px;height:13px}
+.shield{position:absolute;left:4px;top:5px;width:19px;height:19px;background:color-mix(in srgb,var(--sidetext) 82%,transparent);mask:${drawing(marker)} center/contain no-repeat}
+.bars{width:14px;height:14px;flex:none;fill:none;stroke:var(--bars);stroke-width:4.5;stroke-linecap:round}
+.dot{width:8px;height:8px;margin-right:3px;border-radius:50%;background:var(--good);flex:none}
+.flight .row{margin-right:5px;padding-right:6px}.kid{margin-left:28px;padding-left:12px}
+.kid::before,.kid::after{content:"";position:absolute;left:-15px;opacity:.4}
+.kid::before{top:-2px;bottom:0;border-left:1px solid var(--sidetext)}
+.kid::after{top:4px;width:22px;height:11px;border:solid var(--sidetext);border-width:0 0 1px 1px;border-end-start-radius:6px;border-left-color:transparent}
+.kid.last::before{bottom:auto;height:11px}.kid.last::after{border-left-color:var(--sidetext)}
+.cap::after{content:"";position:absolute;left:13px;top:27px;bottom:-1px;border-left:1px solid var(--sidetext);opacity:.4}
 .foot{margin-top:auto}.bar{display:flex;gap:18px;padding:9px 8px 5px;border-top:1px solid var(--line);color:var(--sidemuted)}
 .chat{background:var(--canvas);display:flex;justify-content:center;font-size:15px;line-height:1.6}
 .col{width:624px;padding:30px 0 22px;display:flex;flex-direction:column;gap:18px}

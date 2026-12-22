@@ -8,7 +8,9 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 The full setup has two parts, and you need both. The themes set the look. The macOS helper groups threads by owner, connects parent threads to their children, and keeps the sidebar sections in order. Without the helper, those sidebar features are missing.
 
-![A close view of the sidebar. Running threads sit under Working, a finished one under Review, and a parent thread connects to its two children under Active.](docs/images/sidebar.png)
+![A close view of the sidebar. In Flight holds three running threads and a finished one, with a Captain connected to its two children. Threads grouped by owner and repository sit below under Active.](docs/images/sidebar.png)
+
+The pictures show the optional [In Flight mode](docs/sidebar.md#sidebar-stability-modes). By default, running and finished threads get separate Working and Review sections.
 
 1. Open T3 Code from `/Applications`. The helper needs Node.js 24 and the `t3` command.
 2. Turn on **Settings → Labs → Thread groups**.
