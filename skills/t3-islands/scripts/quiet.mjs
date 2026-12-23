@@ -227,7 +227,7 @@ export function quietCSS(id) {
   if (!id) return ''
   if (!groupID.test(id)) throw Error('Invalid Quiet group')
   // The rows and headers are siblings. Keep the native disclosure, count,
-  // menu and drop targets. Only move the spacer when Quiet is rendered.
+  // menu and drop targets. An empty Settled header has no row attribute. Only move the spacer when Quiet is rendered.
   return `
 [data-slot="sidebar"] ul[role="presentation"]:has(> li > button[data-sidebar-row="group:active:${id}"]) {
   > li:has(> button[data-sidebar-row="group:active:${id}"]) {
@@ -244,11 +244,12 @@ export function quietCSS(id) {
     --review-base: 10000 !important;
     order: calc(10000 + var(--repo-slot, var(--branch-slot, 1))) !important;
   }
-  > li:has(> :is([data-sidebar-row="shelf:snoozed"],[data-sidebar-row="shelf:settled"])) {
+  > li[data-testid="sidebar-settled-header"],
+  > li:has(> [data-sidebar-row="shelf:snoozed"]) {
     margin-block-start: 0 !important;
   }
-  > li:is([data-sidebar-section="snoozed"],[data-sidebar-section="settled"]),
-  > li:has(> :is([data-sidebar-row="shelf:snoozed"],[data-sidebar-row="shelf:settled"],
+  > li:is([data-sidebar-section="snoozed"],[data-sidebar-section="settled"],[data-testid="sidebar-settled-header"]),
+  > li:has(> :is([data-sidebar-row="shelf:snoozed"],
     [data-sidebar-row^="group:snoozed:"],[data-sidebar-row^="group:settled:"],[data-sidebar-parent="shelf:settled"])) {
     order: 20000 !important;
   }

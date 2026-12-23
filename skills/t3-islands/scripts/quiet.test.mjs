@@ -196,7 +196,7 @@ test('Quiet stays above Snoozed and Settled, retaining repository headings and n
   assert.ok(css.includes('order: 10000 !important'))
   assert.ok(css.includes('order: 20000 !important'))
   assert.ok(css.includes('shelf:snoozed'))
-  assert.ok(css.includes('shelf:settled'))
+  assert.ok(css.includes('sidebar-settled-header'))
   assert.ok(css.includes('--repo-heading: "site"'))
   assert.ok(css.includes('--repo-count: " · 2"'))
   assert.equal(withCaptains(css, env, [], {}), 'base\n')

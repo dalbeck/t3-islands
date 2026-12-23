@@ -206,7 +206,8 @@
 }
 
 /* Nightly renders shelves as siblings in one flex list. Keep the bottom
-   spacer on the first remaining shelf. Search results use a separate list. */
+   spacer on the first remaining shelf. Search results use a separate list.
+   An empty Settled header has no row attribute, so match its item instead. */
 [data-slot="sidebar"] ul[role="presentation"]:has(> li [data-sidebar-row="shelf:working"]) {
   > li:has(> [data-sidebar-row="shelf:working"]) {
     order: -1002;
@@ -218,19 +219,26 @@
   }
 
   > li:has(> [data-sidebar-row="shelf:snoozed"]),
-  &:not(:has(> li [data-sidebar-row="shelf:snoozed"])) > li:has(> [data-sidebar-row="shelf:settled"]) {
+  &:not(:has(> li [data-sidebar-row="shelf:snoozed"])) > li[data-testid="sidebar-settled-header"] {
     margin-top: auto;
   }
 }
 
 /* Mirror Quiet's leading chevron, 16px icon and 8px label gap. Only
-   genuine shelf buttons have a disclosure control and a native count. */
+   genuine shelf buttons have a disclosure control and a native count.
+   T3 draws an empty Settled header as a div without the chevron. */
+[data-slot="sidebar"] ul[role="presentation"] > li[data-testid="sidebar-settled-header"] > div,
 [data-slot="sidebar"] ul[role="presentation"] > li > button[data-sidebar-row^="shelf:"][aria-expanded] {
   padding-inline-start: .25rem;
   font-family: var(--font-sans);
   font-size: var(--text-xs, .75rem);
   font-weight: var(--font-weight-medium, 500);
 
+  /* The missing chevron is 12px wide with an 8px gap. */
+  &:not(button) {
+    --shelf-icon: var(--islands-settled);
+    padding-inline-start: 1.5rem;
+  }
   &[data-sidebar-row="shelf:working"] { --shelf-icon: var(--islands-working); }
   &[data-sidebar-row="shelf:snoozed"] { --shelf-icon: var(--islands-snoozed); }
   &[data-sidebar-row="shelf:settled"] { --shelf-icon: var(--islands-settled); }

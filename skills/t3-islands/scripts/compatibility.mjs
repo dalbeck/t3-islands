@@ -19,6 +19,7 @@ export const checks = {
     'data-sidebar-parent',
     'data-thread-item',
     'sidebar-row-outline',
+    'settled-header',
     'absolute start-3',
     'min-w-0 text-start text-sm',
     'flex items-center gap-1.5 text-secondary-label text-xs',
