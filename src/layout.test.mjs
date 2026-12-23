@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { marker as captainMarker } from '../skills/t3-islands/scripts/captains.mjs'
 import { childRail } from '../skills/t3-islands/scripts/families.mjs'
+import { quietCSS } from '../skills/t3-islands/scripts/quiet.mjs'
 import { inFlightLastRail, inFlightRail, inFlightRowCSS } from '../skills/t3-islands/scripts/in-flight.mjs'
 
 function findChrome() {
@@ -170,4 +171,50 @@ test('the file dialog matches the side panel and other dialogs stay native', { s
   assert.notEqual(file.background, '#123456')
   assert.equal(other.background, '#123456')
   assert.ok(other.tree.every((value) => !value))
+})
+
+// SidebarListMarkers.tsx. An empty shelf header is a div with no row attribute.
+test('Settled keeps its place, icon and alignment when it is empty', { skip }, async () => {
+  const quiet = '11111111-1111-4111-8111-111111111111'
+  const chevron = '<svg class="chevron"></svg>'
+  const shelf = (name, attrs = '') => `<li ${attrs}><button data-sidebar-row="shelf:${name}" aria-expanded="false">
+    <span>${name}</span><span class="count">3</span>${chevron}</button></li>`
+  const settled = (empty) => {
+    const label = '<span class="label">Settled</span>'
+    return `<li class="settled" data-testid="sidebar-settled-header">${empty
+      ? `<div>${label}<span class="count">0</span></div>`
+      : `<button data-sidebar-row="shelf:settled" aria-expanded="false">${label}<span class="count">3</span>${chevron}</button>`}</li>`
+  }
+  const list = (above, empty) => `<div data-slot="sidebar"><ul role="presentation">
+    <li><button data-sidebar-row="group:active:repo" aria-expanded="false">Repo</button></li>
+    ${above}${settled(empty)}</ul></div>`
+  const quietRow = `<li><button data-sidebar-row="group:active:${quiet}" aria-expanded="false">Quiet</button></li>`
+  // T3 puts mt-auto on the first shelf only. The helper gives every row one base order.
+  const working = shelf('working', 'style="margin-top: auto"')
+  const layouts = [quietRow, shelf('working'), working + quietRow, working + shelf('snoozed')]
+  const found = await measure(
+    layouts.map((above) => list(above, false) + list(above, true)).join(''),
+    `return [...document.querySelectorAll('ul')].map((ul) => {
+      const label = ul.querySelector('.label')
+      const top = ul.getBoundingClientRect().top
+      return {
+        settled: ul.querySelector('.settled').getBoundingClientRect().top - top,
+        label: label.getBoundingClientRect().left,
+        padding: getComputedStyle(label).paddingLeft,
+        icon: getComputedStyle(label).backgroundImage,
+      }
+    })`,
+    `@layer utilities {
+      ul { display: flex; flex-direction: column; height: 400px; margin: 0; padding: 0; }
+      li { flex: none; list-style: none; }
+      :where(ul) > li { order: 24; }
+      li > * { display: flex; gap: 8px; width: 100%; height: 32px; padding: 0 8px; }
+      .chevron { width: 12px; height: 12px; flex: none; }
+    } ${quietCSS(quiet)}`,
+  )
+  for (let i = 0; i < found.length; i += 2) {
+    assert.equal(found[i].settled, 368)
+    assert.match(found[i].icon, /^url/)
+    assert.deepEqual(found[i + 1], found[i])
+  }
 })
