@@ -399,19 +399,37 @@
         }
       }
 
-      file-tree-container {
-        --trees-bg-override: var(--islands-tools);
-        --trees-hover-bg-override: var(--sidebar-row-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
-        --trees-selected-bg-override: var(--sidebar-row-selected, var(--islands-frame));
-        --trees-search-bg-override: var(--islands-inset);
-        --trees-border-color-override: var(--islands-edge);
-        --trees-indent-guide-bg-override: var(--islands-edge);
-        --trees-font-family-override: var(--font-sans);
-        --trees-border-radius-override: 6px;
-      }
       button[data-diff-file-key][aria-expanded]:hover {
         background-color: var(--sidebar-row-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
       }
+    }
+  }
+}
+
+/* Chat file links open in a dialog with the panel's toolbar and file tree.
+   Recolor the whole dialog, so its top strip matches. Other dialogs stay native. */
+@media (min-width: 768px) and (forced-colors: none) {
+  [data-slot="dialog-popup"]:has([data-file-breadcrumbs]) {
+    --background: var(--islands-tools);
+
+    [data-surface-subheader] {
+      border-color: var(--islands-edge);
+    }
+  }
+
+  :is(
+    [data-preview-panel-mode="inline"] [data-right-panel-surface-content],
+    [data-slot="dialog-popup"]:has([data-file-breadcrumbs])
+  ) {
+    file-tree-container {
+      --trees-bg-override: var(--islands-tools);
+      --trees-hover-bg-override: var(--sidebar-row-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
+      --trees-selected-bg-override: var(--sidebar-row-selected, var(--islands-frame));
+      --trees-search-bg-override: var(--islands-inset);
+      --trees-border-color-override: var(--islands-edge);
+      --trees-indent-guide-bg-override: var(--islands-edge);
+      --trees-font-family-override: var(--font-sans);
+      --trees-border-radius-override: 6px;
     }
   }
 }

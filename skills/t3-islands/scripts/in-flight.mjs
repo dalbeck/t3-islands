@@ -896,7 +896,7 @@ ${list} > li:has(> button[data-sidebar-row="group:active:${id}"], > [data-sideba
     > :not(.truncate, .size-4, .sr-only) { min-block-size: 1.5rem; }
     > .size-4 { margin-block-start: .25rem; }
     > span[class*="max-w-"]:empty { display: none; }
-    > .ml-auto {
+    > .justify-end {
       > span:first-child { position: static; }
       > span:nth-child(2) { position: absolute; }
       > [data-jump-hint] {

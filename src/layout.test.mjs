@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { marker as captainMarker } from '../skills/t3-islands/scripts/captains.mjs'
 import { childRail } from '../skills/t3-islands/scripts/families.mjs'
-import { inFlightLastRail, inFlightRail } from '../skills/t3-islands/scripts/in-flight.mjs'
+import { inFlightLastRail, inFlightRail, inFlightRowCSS } from '../skills/t3-islands/scripts/in-flight.mjs'
 
 function findChrome() {
   const shells = join(homedir(), '.t3/tools/chrome-headless-shell/mac-arm64')
@@ -118,4 +118,56 @@ test('tree stems and elbows keep one thickness at fractional zoom', { skip }, as
     assert.equal(stem.box, stem.border)
     assert.equal(stem.fill, 'rgba(0, 0, 0, 0)')
   }
+})
+
+// SidebarThreadRow.tsx. On hover the status leaves the flow and the actions join
+// it, which would narrow the title and could rewrap it.
+test('In Flight titles keep their width under hover actions and jump hints', { skip }, async () => {
+  const group = '11111111-1111-4111-8111-111111111111'
+  const row = (id, state = '') => `<div data-testid="sidebar-row-outline" data-sidebar-parent="group:active:${group}">
+    <div class="flex h-6">
+      <span id="${id}" class="text-sm truncate">Refresh the palettes with a script and review the build</span>
+      <span class="relative flex h-6 justify-end -ml-2.5 ${state}">
+        <span class="status">Done</span><span class="actions"><button>Snooze</button><button>Settle</button></span>
+        ${state === 'hint' ? '<kbd data-jump-hint>Cmd 1</kbd>' : ''}
+      </span></div></div>`
+  const widths = await measure(
+    `<div data-slot="sidebar" style="width: 240px">${row('rest')}${row('hover', 'hover')}${row('hint', 'hint')}</div>`,
+    `return ['rest', 'hover', 'hint'].map((id) => document.getElementById(id).getBoundingClientRect().width)`,
+    `@layer utilities {
+      .flex { display: flex; gap: 10px; }
+      .text-sm { flex: 1; min-width: 0; }
+      .relative { position: relative; flex-shrink: 0; }
+      .actions, .hover .status { position: absolute; right: 0; }
+      .hover .actions { position: static; }
+      .hint { display: grid; }
+      .hint > * { grid-area: 1 / 1; }
+    } ${inFlightRowCSS(group)}`,
+  )
+  assert.ok(widths[0] > 100)
+  assert.deepEqual(widths, [widths[0], widths[0], widths[0]])
+})
+
+// FilePreviewDialog.tsx. T3 paints the popup and toolbar from --background.
+test('the file dialog matches the side panel and other dialogs stay native', { skip }, async () => {
+  const toolbar = (id) => `<div id="${id}-bar" data-surface-subheader><div data-file-breadcrumbs></div></div>
+    <file-tree-container id="${id}-tree"></file-tree-container>`
+  const [file, panel, other] = await measure(
+    `<div id="file" data-slot="dialog-popup">${toolbar('file')}</div>
+     <div data-workspace-area="panel" data-preview-panel-mode="inline">
+       <div id="panel" data-right-panel-surface-content>${toolbar('panel')}</div></div>
+     <div id="other" data-slot="dialog-popup"><div id="other-bar"></div><div id="other-tree"></div></div>`,
+    `return ['file', 'panel', 'other'].map((id) => ({
+      background: style(id).getPropertyValue('--background'),
+      edge: style(id + '-bar').borderBottomColor,
+      tree: ['bg', 'hover-bg', 'selected-bg', 'search-bg', 'border-color', 'font-family'].map((name) =>
+        style(id + '-tree').getPropertyValue('--trees-' + name + '-override')),
+    }))`,
+    ':root { --background: #123456; --sidebar-foreground: #abcdef; }',
+  )
+  assert.deepEqual(file, panel)
+  assert.ok(file.tree.every(Boolean))
+  assert.notEqual(file.background, '#123456')
+  assert.equal(other.background, '#123456')
+  assert.ok(other.tree.every((value) => !value))
 })
