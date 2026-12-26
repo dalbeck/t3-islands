@@ -15,11 +15,8 @@ function withoutLimitOverrides(css) {
   assert.ok(panel.includes('[class~="@container/pool"] > .grid'))
   assert.ok(panel.includes('> button[class~="@2xl/pool:h-8"]:has(> div[class~="@2xl/pool:flex"])'))
   assert.ok(panel.includes('> span[class~="@2xl/pool:hidden"]'))
-  assert.ok(panel.includes('background-size: 100% var(--limits-bar-height);'))
-  assert.ok(panel.includes('background-position: bottom;'))
-  assert.ok(panel.includes('background-repeat: no-repeat;'))
   assert.doesNotMatch(panel, /^ *content:|data-sidebar|!important/m)
-  const checked = panel.replace(/^ +(?:display: flex|position: absolute|width: 1\.375rem|height: (?:4rem|3rem|var\(--limits-bar-height\)|1\.875rem|1\.375rem|calc\(var\(--limits-bar-height\) \+ 2px\))|font-size: (?:1|0\.9375|0\.75)rem);$/gm, '')
+  const checked = panel.replace(/^ +(?:display: flex|position: absolute|width: 1\.375rem|height: (?:4rem|3rem|var\(--limits-bar-height\)|1\.875rem|1\.375rem|100%|0)|font-size: (?:1|0\.9375|0\.75)rem);$/gm, '')
   return css.slice(0, start) + checked + css.slice(end)
 }
 
@@ -261,9 +258,6 @@ test('inline Diff controls can wrap without resizing the native tab strip or hid
   assert.match(panel, /\[data-surface-subheader\]:has\(> \[class~="@container\/diff-refs"\]\) \{[^}]*block-size: auto;[^}]*flex-wrap: wrap;/)
   assert.ok(panel.includes('min-inline-size: min(100%, 6.5rem)'))
   assert.ok(panel.includes('border-start-start-radius: var(--islands-radius)'))
-  assert.ok(panel.includes('background-size: 100% var(--limits-bar-height);'))
-  assert.ok(panel.includes('background-position: bottom;'))
-  assert.ok(panel.includes('background-repeat: no-repeat;'))
   assert.doesNotMatch(panel, /overflow:|pointer-events:|display: none/)
 })
 

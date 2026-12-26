@@ -73,6 +73,7 @@ const appTokens = new Set([
   '--accent',
   '--accent-foreground',
   '--border',
+  '--code-background',
   '--code-foreground',
   '--foreground',
   '--muted',

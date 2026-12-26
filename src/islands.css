@@ -87,7 +87,8 @@
       box-shadow: 0 0 0 1px var(--border);
 
       > .chat-markdown-codeblock-header {
-        background-color: color-mix(in srgb, var(--code-foreground) 9%, transparent);
+        /* T3 pins this header while long code scrolls under it. Keep it opaque. */
+        background-color: color-mix(in srgb, var(--code-foreground) 9%, var(--code-background));
         padding-block-end: .375rem;
         font-family: var(--font-mono);
       }
@@ -195,6 +196,20 @@
   [data-slot="scroll-area-scrollbar"] [data-slot="scroll-area-thumb"] {
     --app-scrollbar-thumb: color-mix(in srgb, var(--muted-foreground) 64%, transparent);
     --app-scrollbar-thumb-hover: var(--muted-foreground);
+  }
+}
+
+/* The active project filter under the search box. It clears on click, so
+   color it like a selection and leave T3's size and focus ring alone. */
+@media (forced-colors: none) {
+  [data-slot="sidebar"] [data-slot="button"]:has(> .lucide-list-filter + .truncate + .lucide-x) {
+    --control-icon-color: currentColor;
+    border-color: transparent;
+    border-radius: 6px;
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+
+    &:hover { border-color: var(--ring); }
   }
 }
 
@@ -574,11 +589,7 @@
       column-gap: 1rem;
 
       > button[class~="@2xl/pool:h-8"]:has(> div[class~="@2xl/pool:flex"]) {
-        /* T3 draws the time gap on the button. Keep it below the numbers. */
         --limits-bar-height: 0.625rem;
-        background-size: 100% var(--limits-bar-height);
-        background-position: bottom;
-        background-repeat: no-repeat;
         height: 3rem;
         background-color: transparent;
 
@@ -591,12 +602,20 @@
           .opacity-35 {
             opacity: 0.72;
           }
-        }
 
-        > span.bg-foreground {
-          top: auto;
-          bottom: -1px;
-          height: calc(var(--limits-bar-height) + 2px);
+          /* T3 splits the marker around a name inside the bar. Our names sit
+             above it, so draw one full marker from the first half. */
+          > .justify-between > span {
+            &:first-child {
+              height: 100%;
+              border-radius: 0;
+              padding-block: 0;
+            }
+            &:last-child {
+              height: 0;
+              padding: 0;
+            }
+          }
         }
 
         > div[class~="@2xl/pool:flex"] {
@@ -610,7 +629,11 @@
             font-size: 0.9375rem;
           }
 
-          > .ms-auto {
+          /* With one account T3 moves the reset label away from the marker
+             and caps its width. Ours never overlaps the bar. */
+          > [class~="bg-background/85"] {
+            max-width: none;
+            margin-inline: auto 0;
             background: transparent;
             padding-inline: 0.25rem;
             color: var(--muted-foreground);
@@ -622,13 +645,13 @@
         }
 
         /* Give reset text a separate line when two accounts share the row. */
-        [style*="repeat(2,"] > &:has(> div.relative > .ms-auto) {
+        [style*="repeat(2,"] > &:has(> div.relative > [class~="bg-background/85"]) {
           height: 4rem;
           > div.relative {
             height: 3rem;
             flex-wrap: wrap;
             row-gap: 0;
-            > .ms-auto {
+            > [class~="bg-background/85"] {
               flex-basis: 100%;
               justify-content: flex-start;
               margin-inline-start: 0;

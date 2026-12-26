@@ -161,10 +161,19 @@ test('only unread completions retain a start time for Review', () => {
     { latestRunCompletedAt: 'bad' },
     { activeRunId: 'next' },
     { latestRunQuiet: true },
+    { latestRunQuiet: true, lastResultAt: null },
+    { latestRunQuiet: true, lastResultAt: thread.createdAt },
     { pendingSubagentRequest: 'approval' },
     { status: 'failed' },
   ])
     assert.equal(row(fields).unreadSince, undefined)
+  // A quiet check keeps the unread report before it, timed from that report.
+  const lastResultAt = '2026-01-04T00:30:00Z'
+  assert.equal(
+    row({ latestRunQuiet: true, lastResultAt }).unreadSince,
+    Date.parse(lastResultAt),
+  )
+  assert.equal(row({ lastResultAt }).unreadSince, Date.parse(latestRunCompletedAt))
 })
 
 test('event client merges partial snapshots, dispatches only the new result and remembers the decision on reconnect', async (t) => {
