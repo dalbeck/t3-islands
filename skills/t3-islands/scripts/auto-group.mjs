@@ -125,10 +125,13 @@ export function threadFor(t) {
   if (
     t.status === 'completed' &&
     !t.activeRunId &&
-    !t.latestRunQuiet &&
     !request
   ) {
-    completed = Date.parse(t.latestRunCompletedAt)
+    // A quiet scheduled check has no result, but the one before it may still
+    // be unread. Older servers omit that time, which leaves the thread read.
+    completed = Date.parse(
+      t.latestRunQuiet ? t.lastResultAt : t.latestRunCompletedAt,
+    )
     unread = completed > Date.parse(t.lastVisitedAt)
   }
   const closed = isClosedThread(t)

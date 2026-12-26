@@ -60,7 +60,7 @@ The filter affects only the sample sidebar. It leaves the open conversation and 
 
 ## Compatibility checks
 
-Based on the theme guide in T3 Code Nightly 0.1.18-nightly.20261222.6627. The T3 files our CSS depends on were last reviewed against 0.1.18-nightly.20261223.6670.
+Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261226.6833. The T3 files our CSS depends on were last reviewed against the same version.
 
 - Keep the theme source in Git. Publish through T3’s theme API with a consistent ID per theme and both appearance variants. T3 stores themes in user data outside the application bundle.
 - Use color roles for the palette. Prefer documented stable selectors. The desktop gutters also use Nightly data attributes for the sidebar container, chat column and canvas, and docked right panel. These may change between releases. Avoid generated class names and changes to application files.
@@ -69,6 +69,7 @@ Based on the theme guide in T3 Code Nightly 0.1.18-nightly.20261222.6627. The T3
 - Compare the docked [panel shell](https://github.com/pingdotgg/t3code/blob/28f2c2db5c8643969a3e4d81e9426f96ad079212/apps/web/src/components/preview/PreviewPanelShell.tsx#L185-L219) and [panel content](https://github.com/pingdotgg/t3code/blob/28f2c2db5c8643969a3e4d81e9426f96ad079212/apps/web/src/components/RightPanelTabs.tsx#L1989) attributes with the CSS. Check that the conversation, composer and right panel align, both resize rails work and the terminal has a single frame.
 - T3 keeps up to three Office documents mounted behind the selected right panel tab, in `[data-right-panel-kept-surface]` wrappers. Every file tab uses the same wrapper. Avoid `:only-child` directly under the panel content, and check corners on a file tab and on another tab with a `.docx` open behind it.
 - Theme color roles are not CSS variables. For example, the `accentSurface` role reaches CSS as `--accent`. An unknown variable makes the whole declaration transparent, so confirm each new one in the installed stylesheet before adding it to the list in `src/surfaces.test.mjs`.
+- T3 pins the header of a wrapping code block while its code scrolls underneath. Keep its background opaque.
 - T3 draws an empty Settled header as a plain `div` without `data-sidebar-row`. Match its list item by `data-testid="sidebar-settled-header"`. Check that Settled stays at the bottom when it is empty, with and without Quiet and Working.
 - Select, combobox and autocomplete popups paint a wrapper around their named slot. Check the highlighted row, border and corners in a project menu with the environment filter open.
 - Standalone sections in the thread details card are direct `section` children of `[data-thread-details-block]`. Workspace and Git rows are grouped inside a shared section and stay flat. Check the blocks on Islands Tinted, where the card and the inset color match.

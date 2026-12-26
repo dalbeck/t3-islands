@@ -218,3 +218,73 @@ test('Settled keeps its place, icon and alignment when it is empty', { skip }, a
     assert.deepEqual(found[i + 1], found[i])
   }
 })
+
+// MarkdownCodeBlock.tsx. T3 pins the header while the code scrolls under it.
+test('a pinned code block header hides the code under it', { skip }, async () => {
+  const [background, plain] = await measure(
+    `<div data-chat-canvas><div data-timeline-root><div data-message-role="assistant">
+      <div class="chat-markdown-codeblock"><div id="header" class="chat-markdown-codeblock-header">a.ts</div></div>
+    </div></div></div><div id="plain" style="background: var(--code-background)"></div>`,
+    `return ['header', 'plain'].map((id) => style(id).backgroundColor)`,
+    ':root { --code-foreground: #ffffff; --code-background: #202020; }',
+  )
+  assert.match(background, /^(?:rgb\(|color\(srgb [\d.]+ [\d.]+ [\d.]+\)$)/)
+  assert.notEqual(background, plain)
+})
+
+// UsageLimitsPooled.tsx. One account has no name, and T3 then picks a side for
+// the reset label from the pace. Several accounts get a marker in two halves.
+test('Limits keeps the reset label at the end and draws one full marker', { skip }, async () => {
+  const label = 'bg-background/85 label'
+  const bar = (id, name, side) => `<div id="${id}" class="@container/pool"><div class="grid">
+    <button class="@2xl/pool:h-8">
+      <div class="absolute inset-0"><span class="marker justify-between"><span></span><span></span></span></div>
+      <div class="relative @2xl/pool:flex">${name}<span class="${label} ${side}">in 2h</span></div>
+    </button></div></div>`
+  const found = await measure(
+    bar('left', '', 'capped mr-auto') + bar('right', '', 'capped ml-auto') +
+      bar('named', '<span class="truncate">Work</span>', 'ms-auto'),
+    `return ['left', 'right', 'named'].map((id) => {
+      const root = document.getElementById(id)
+      const box = (selector) => root.querySelector(selector).getBoundingClientRect()
+      const text = getComputedStyle(root.querySelector('.label'))
+      return {
+        gap: Math.round(box('button').right - box('.label').right),
+        fill: text.backgroundColor,
+        cap: text.maxWidth,
+        track: box('.absolute').height,
+        halves: [box('.marker > :first-child').height, box('.marker > :last-child').height],
+      }
+    })`,
+    `@layer utilities {
+      .\\@container\\/pool { container: pool / inline-size; width: 800px; }
+      .grid { display: grid; }
+      button { position: relative; padding: 0; }
+      .absolute { position: absolute; inset: 0; }
+      .marker { position: absolute; inset-block: 0; display: flex; flex-direction: column; width: 6px; }
+      .marker > * { height: 6px; padding-block: 1px; }
+      .relative { display: flex; }
+      .label { background: #000; }
+      .capped { max-width: 50%; }
+      .mr-auto { margin-right: auto; }
+      .ml-auto, .ms-auto { margin-left: auto; }
+    }`,
+  )
+  const expected = { gap: 0, fill: 'rgba(0, 0, 0, 0)', cap: 'none', track: 10, halves: [10, 0] }
+  assert.deepEqual(found, [expected, expected, expected])
+})
+
+// Sidebar.tsx. The scope menu beside the search box uses the same filter icon.
+test('only the active project filter is colored as a selection', { skip }, async () => {
+  const icon = (name) => `<svg class="lucide lucide-${name}" aria-hidden="true"></svg>`
+  const [chip, menu] = await measure(
+    `<div data-slot="sidebar">
+      <button id="chip" data-slot="button"><span class="sr-only">Show all projects</span>${icon('list-filter')}<span class="truncate">Islands</span>${icon('x')}</button>
+      <button id="menu" data-slot="button">${icon('list-filter')}</button></div>`,
+    `return ['chip', 'menu'].map((id) => [style(id).backgroundColor, style(id).color])`,
+    `:root { --accent: #112233; --accent-foreground: #ddeeff; }
+     @layer utilities { button { background: #000; color: #fff; } }`,
+  )
+  assert.deepEqual(chip, ['rgb(17, 34, 51)', 'rgb(221, 238, 255)'])
+  assert.deepEqual(menu, ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'])
+})
