@@ -117,7 +117,17 @@ function worktreeKey(path) {
 }
 
 export function threadFor(t) {
-  const attention = needsAttention(t)
+  const held = heldOpen(t)
+  // Nightly shows Needs you only once the row is otherwise ready. A missing
+  // visit (or an unknown end time) cannot acknowledge a blocked run.
+  const blocked =
+    t.latestRunPermissionDenied === true &&
+    t.status === 'completed' &&
+    !t.activeRunId &&
+    !t.activityRunStatus &&
+    !held &&
+    !(Date.parse(t.lastVisitedAt) >= Date.parse(t.latestRunCompletedAt))
+  const attention = needsAttention(t) || blocked
   const request = !!t.pendingRuntimeRequest || attention
   // Mirror Nightly's unread completion test. Never retain visit history.
   let completed = NaN
@@ -198,7 +208,7 @@ export function threadFor(t) {
     unread,
     unreadSince: unread ? completed : undefined,
     unreadFailureUntil,
-    held: heldOpen(t),
+    held,
     busy: !!t.activeRunId || active.includes(t.status),
     status: t.status,
     pending: [],

@@ -319,3 +319,23 @@ test('Captain progress preserves active signals and survives the last settlement
   assert.throws(() => css('2', 3))
   assert.throws(() => css(4, 3))
 })
+
+test('Captain counts an unseen denial once with other actionable children', () => {
+  const links = { [child]: parent, [review]: parent }
+  const blocked = {
+    id: child, status: 'completed', latestRunCompletedAt: '2026-12-26',
+    latestRunPermissionDenied: true,
+  }
+  const rows = new Map([
+    [parent, {}],
+    [child, threadFor(blocked)],
+    [review, threadFor({ id: review, pendingRuntimeRequest: { kind: 'approval' } })],
+  ])
+  const css = () => detailCSS(env, {
+    ...sidebarSignals(rows, links),
+    details: rowDetails(rows, links, quiet),
+  })
+  assert.match(css(), /↳ 2  ! 2"/)
+  rows.set(child, threadFor({ ...blocked, lastVisitedAt: '2026-12-26' }))
+  assert.match(css(), /↳ 2  ! 1"/)
+})

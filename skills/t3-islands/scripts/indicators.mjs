@@ -126,15 +126,13 @@ export function rowDetails(
       !threadID.test(child) ||
       !open(threads.get(parent)) ||
       !open(row) ||
-      row.request
+      (row.request && !row.attention)
     )
       continue
-    const key =
-      row.status === 'running' || row.held
-        ? 'working'
-        : row.unread
-          ? 'review'
-          : null
+    let key
+    if (row.attention) key = 'attention'
+    else if (row.status === 'running' || row.held) key = 'working'
+    else if (row.unread) key = 'review'
     if (key) {
       const entry = (result[parent] ??= {})
       entry[key] = (entry[key] ?? 0) + 1
@@ -146,6 +144,7 @@ export function rowDetails(
 function label(
   count,
   {
+    attention = 0,
     working = 0,
     review = 0,
     days,
@@ -176,13 +175,14 @@ function label(
     if (
       !Number.isSafeInteger(count) ||
       count < 1 ||
-      ![working, review].every((n) => Number.isSafeInteger(n) && n >= 0) ||
-      working + review > count
+      ![attention, working, review].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      attention + working + review > count
     )
       throw Error('Invalid Captain count')
     parts.push(
       '↳ ' +
         (completion ?? count) +
+        (attention ? '  ! ' + attention : '') +
         (working ? '  ◌ ' + working : '') +
         (review ? '  ● ' + review : ''),
     )

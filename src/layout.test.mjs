@@ -288,3 +288,21 @@ test('only the active project filter is colored as a selection', { skip }, async
   assert.deepEqual(chip, ['rgb(17, 34, 51)', 'rgb(221, 238, 255)'])
   assert.deepEqual(menu, ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'])
 })
+
+test('selection actions match the menu surface in light and dark without changing other toolbars', { skip }, async () => {
+  const results = await measure(
+    '<div role="toolbar" data-assistant-selection-menu id="actions"></div>' +
+      '<div data-slot="menu-popup" id="menu"></div><div role="toolbar" id="other"></div>',
+    `return ['light', 'dark'].map(mode => {
+      document.documentElement.className = mode
+      const surface = id => [style(id).borderRadius, style(id).borderColor, style(id).boxShadow]
+      return [surface('actions'), surface('menu'), surface('other')]
+    })`,
+  )
+  for (const [actions, menu, other] of results) {
+    assert.deepEqual(actions, menu)
+    assert.equal(actions[0], '10px')
+    assert.notEqual(actions[2], 'none')
+    assert.equal(other[2], 'none')
+  }
+})

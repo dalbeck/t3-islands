@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { threadFor } from './auto-group.mjs'
+import { activeInFlight } from './in-flight.mjs'
+import { activity } from './repositories.mjs'
+import { PINNED_GROUP, buildPinnedLayout } from './pinned.mjs'
 import { attentionSignals } from './families.mjs'
 import { markOwners, ownerStyles, reviewCSS } from '../../../src/review.mjs'
 
@@ -88,4 +91,34 @@ test('Other uses a neutral tint without touching any owner group', () => {
   const rule = css.slice(0, css.indexOf('lucide-folder')).split('}').slice(-4).join('}')
   assert.ok(rule.includes('group:active:' + other.id))
   assert.ok(!rule.includes('group:active:' + group.id))
+})
+
+test('a blocked completion needs attention until visited, even without visit history', () => {
+  const blocked = {
+    id: id(10),
+    status: 'completed',
+    latestRunPermissionDenied: true,
+    latestRunCompletedAt: '2026-12-26',
+  }
+  for (const lastVisitedAt of [null, 'invalid', '2026-12-25']) {
+    const row = threadFor({ ...blocked, lastVisitedAt })
+    assert.ok(row.attention && !row.unread && activeInFlight(row))
+    assert.equal(activity(row, 'inflight'), 'attention')
+    const pinned = threadFor({ ...blocked, lastVisitedAt, pinnedAt: '2026-12-24', group: PINNED_GROUP })
+    const layout = buildPinnedLayout({ env, threads: new Map([[pinned.id, pinned]]) })
+    assert.deepEqual(layout.counts, { attention: 1 })
+  }
+  for (const lastVisitedAt of ['2026-12-26', '2026-12-27']) {
+    const row = threadFor({ ...blocked, lastVisitedAt })
+    assert.ok(!row.attention && !row.unread && !activeInFlight(row))
+  }
+  for (const change of [
+    { latestRunPermissionDenied: undefined },
+    { latestRunPermissionDenied: false },
+    { activeRunId: 'new' },
+    { activityRunStatus: 'waiting' },
+    { status: 'running' },
+    { status: 'failed' },
+    { pendingBackgroundTasks: [{ awaited: true }] },
+  ]) assert.equal(threadFor({ ...blocked, ...change }).attention, false)
 })

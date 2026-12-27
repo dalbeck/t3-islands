@@ -50,6 +50,7 @@ test('panel content stays rounded while other documents are kept mounted behind 
 test('popup styles reach the painted element and skip the transparent details wrapper', () => {
   const all = compactRules(css)
   const painted = [
+    '[data-assistant-selection-menu]',
     '[data-slot="menu-popup"]',
     '[data-slot="select-popup"]>:has(>[data-slot="select-list"])',
     '[data-slot="combobox-positioner"]>span',

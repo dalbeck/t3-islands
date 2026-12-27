@@ -123,6 +123,7 @@
   }
 
   /* Select, combobox and autocomplete paint a wrapper around the slot. */
+  [data-assistant-selection-menu],
   [data-slot="menu-popup"],
   [data-slot="popover-popup"],
   [data-slot="select-popup"] > :has(> [data-slot="select-list"]),
@@ -546,6 +547,7 @@
 
   /* The details panel uses a popover as a transparent wrapper on narrow windows. */
   :is([data-slot="menu-popup"], [data-slot="select-popup"] > :has(> [data-slot="select-list"]),
+      [data-assistant-selection-menu],
       [data-slot="popover-popup"]:not(:has([data-thread-details-panel])),
       [data-slot="combobox-positioner"] > span, [data-slot="autocomplete-positioner"] > span,
       [data-slot="toast-viewport"] > [data-position], [data-slot="toast-popup"], [data-command-palette]) {
