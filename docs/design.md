@@ -60,7 +60,7 @@ The filter affects only the sample sidebar. It leaves the open conversation and 
 
 ## Compatibility checks
 
-Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261226.6833. The T3 files our CSS depends on were last reviewed against the same version.
+Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261227.6885. The T3 files our CSS depends on were last reviewed against the same version.
 
 - Keep the theme source in Git. Publish through T3’s theme API with a consistent ID per theme and both appearance variants. T3 stores themes in user data outside the application bundle.
 - Use color roles for the palette. Prefer documented stable selectors. The desktop gutters also use Nightly data attributes for the sidebar container, chat column and canvas, and docked right panel. These may change between releases. Avoid generated class names and changes to application files.
