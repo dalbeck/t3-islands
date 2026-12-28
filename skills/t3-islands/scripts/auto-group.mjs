@@ -116,6 +116,8 @@ function worktreeKey(path) {
   return result || undefined
 }
 
+const movedKey = ({ environmentId, threadId }) => environmentId + ':' + threadId
+
 export function threadFor(t) {
   const held = heldOpen(t)
   // Nightly shows Needs you only once the row is otherwise ready. A missing
@@ -205,6 +207,8 @@ export function threadFor(t) {
     attention,
     request,
     worktreeKey: worktreeKey(t.worktreePath),
+    ...(t.movedFrom && { movedFrom: movedKey(t.movedFrom) }),
+    ...(t.handoff?.state === 'departed' && { movedTo: movedKey(t.handoff) }),
     unread,
     unreadSince: unread ? completed : undefined,
     unreadFailureUntil,

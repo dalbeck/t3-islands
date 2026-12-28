@@ -226,6 +226,23 @@ export async function linkedRows(list, environmentId, groups) {
   return rows.sort((a, b) => a.threadId.localeCompare(b.threadId))
 }
 
+// Moving a thread to another Mac leaves a copy behind. T3 hides that copy once
+// it lists the thread it continues as. Give hidden copies no slot or heading.
+export function withoutMovedCopies(threads, linked) {
+  const keyOf = (r) => r.environmentId + ':' + r.threadId
+  const remote = new Set(linked.map(keyOf))
+  const copies = new Set()
+  for (const t of threads.values()) {
+    // T3 lists settled threads, but not archived or deleted ones.
+    const listed = !t.child && (!t.closed || t.settled)
+    if (listed && t.movedFrom) copies.add(t.movedFrom)
+  }
+  return {
+    threads: new Map([...threads].filter(([, t]) => !remote.has(t.movedTo))),
+    linked: linked.filter((r) => !copies.has(keyOf(r))),
+  }
+}
+
 // Only replace this peer's rows after both lists complete. An offline Mac
 // must not erase headings or delay local grouping.
 export function linkedRefresh({

@@ -49,7 +49,7 @@ import {
   reviewOwners,
   reviewPlan,
 } from './review-groups.mjs'
-import { linkedRefresh } from './linked.mjs'
+import { linkedRefresh, withoutMovedCopies } from './linked.mjs'
 import {
   linkedCaptains,
   linkedLaunchTracker,
@@ -553,7 +553,10 @@ function listen(ws, projection, origin) {
     )
   function heldCaptains(now) {
     if (!(now - Date.parse(linked?.status.at) < linkedFreshMs)) return
-    return linkedCaptains(readLinkedRows(), linkedParents)
+    return linkedCaptains(
+      withoutMovedCopies(threads, readLinkedRows()).linked,
+      linkedParents,
+    )
   }
   function updateFamilies(changed = false, groups = read('groups')) {
     if (check) return
@@ -562,10 +565,15 @@ function listen(ws, projection, origin) {
       return
     }
     const now = Date.now()
-    const next = visibleFamilies(threads, parents)
+    const allLinked = readLinkedRows()
+    const { threads: listed, linked: linkedRows } = withoutMovedCopies(
+      threads,
+      allLinked,
+    )
+    const next = visibleFamilies(listed, parents)
     const signals = {
       ...sidebar,
-      ...sidebarSignals(threads, parents, sidebarMode),
+      ...sidebarSignals(listed, parents, sidebarMode),
       progress: completion.progress(),
     }
     if (managed) {
@@ -583,12 +591,11 @@ function listen(ws, projection, origin) {
       signals.attention = attentionSignals(
         env,
         groups,
-        threads,
+        listed,
         sidebarMode,
         IN_FLIGHT_GROUP.id,
       )
       const quiet = ledger.quiet.group
-      const linkedRows = readLinkedRows()
       delete signals.linkedEnvironments
       const environments = new Set(linkedRows.map((r) => r.environmentId))
       environments.delete(env)
@@ -597,7 +604,7 @@ function listen(ws, projection, origin) {
       const resolved = activeLayoutGroups(
         env,
         groups,
-        threads,
+        listed,
         linkedRows,
         quiet,
         sidebarMode === 'inflight' ? IN_FLIGHT_GROUP : undefined,
@@ -608,7 +615,7 @@ function listen(ws, projection, origin) {
       if (sidebarMode === 'inflight') {
         signals.inFlight = buildInFlightLayout(
           env,
-          threads,
+          listed,
           linkedRows,
           next,
           ledger.inFlight,
@@ -616,12 +623,12 @@ function listen(ws, projection, origin) {
         )
         Object.assign(
           signals,
-          linkedSignals(signals, threads, linkedRows, linkedParents, next),
+          linkedSignals(signals, listed, linkedRows, linkedParents, next),
         )
         signals.inFlightGroup = IN_FLIGHT_GROUP.id
         const pinned = buildPinnedLayout({
           env,
-          threads,
+          threads: listed,
           parents,
           projects,
           linked: linkedRows,
@@ -637,7 +644,7 @@ function listen(ws, projection, origin) {
         }
         if (latchedRead.length) signals.latchedRead = latchedRead
         const approvalIds = []
-        for (const t of threads.values()) {
+        for (const t of listed.values()) {
           if (t.closed || t.child || !threadID.test(t.id)) continue
           if (t.excluded && !t.pinned) continue
           if (
@@ -651,7 +658,7 @@ function listen(ws, projection, origin) {
         if (approvalIds.length) signals.approvalIds = approvalIds.sort()
       }
       signals.details = rowDetails(
-        threads,
+        listed,
         parents,
         signals.quiet,
         now,
@@ -660,7 +667,7 @@ function listen(ws, projection, origin) {
       signals.repos = repositories(
         env,
         layoutGroups,
-        threads,
+        listed,
         projects,
         next,
         ledger.working,
@@ -674,7 +681,7 @@ function listen(ws, projection, origin) {
       // that no generated rule mentions.
       const shared = sharedSuffixes([
         ...[...threads.keys()].map((id) => env + ':' + id),
-        ...linkedRows.map((r) => r.environmentId + ':' + r.threadId),
+        ...allLinked.map((r) => r.environmentId + ':' + r.threadId),
       ])
       if (shared.length) signals.sharedSuffixes = shared
     }

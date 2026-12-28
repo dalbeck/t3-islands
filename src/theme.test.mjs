@@ -350,3 +350,13 @@ test('group totals use a soft blue badge without styling PR counts or status ico
     }
   }
 })
+
+test('selected diff lines follow the palette only where the accent is not green or red', () => {
+  const rule = ':root:not([data-diff-color-scheme="blue-orange"]) {\n  --diff-selection: var(--ring);\n}'
+  const themes = { islands: buildTheme(false), 'islands-tinted': buildTheme(true), ...Object.fromEntries(buildPresets()) }
+  const matched = Object.keys(themes).filter((id) => themes[id].css.includes(rule))
+  assert.deepEqual(matched, ['islands', 'islands-tinted', 'islands-t3-code', 'islands-ocean', 'islands-iris'])
+  for (const [id, { css }] of Object.entries(themes)) {
+    assert.equal(css.includes('--diff-selection'), matched.includes(id), id)
+  }
+})

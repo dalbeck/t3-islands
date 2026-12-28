@@ -47,6 +47,8 @@ In In Flight mode, a Captain on this Mac can lead threads it launched on the lin
 
 The private `linked-repositories.json` stores only environment, thread and group IDs, repository names and the launch time of threads started by an agent. A failed check preserves the last successful snapshot. Check `linked` in `auto-status.json` for the last successful time, row count and retry state. Remove `linkedEnvironmentId` and reinstall to stop polling. The snapshot still supplies headings until removed. Linked rows do not contribute to local activity counts.
 
+When you move a thread between linked Macs, T3 hides the copy left behind once it lists the thread it continues as. The helper then gives the hidden copy no slot or heading.
+
 A linked Mac can run grouping alone, with no Islands palettes installed. This mode handles owner filing, Working, Review and Quiet. It skips theme publishing, recovery, logo downloads and project icon updates. The linked Mac must have T3 running in a logged-in macOS session. It can organize while the other Mac is offline.
 
 For a fresh grouping-only installation, use a private directory at `~/.local/share/t3-islands/` with mode 0700 and create two files with mode 0600.

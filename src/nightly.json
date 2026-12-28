@@ -1,20 +1,20 @@
 {
-  "tag": "v0.1.19-nightly.20261227.6885",
+  "tag": "v0.1.19-nightly.20261228.6924",
   "files": {
-    "apps/web/src/index.css": "4451b61d814efebf4905263439a14067c93ecc34",
+    "apps/web/src/index.css": "799ca5857461d2e16b3a788ba24d2bec31e8bd7f",
     "packages/shared/src/themePalettes.ts": "d57ca1e6fe214689472afd4283626b450f4ad2c7",
     "apps/web/src/components/Sidebar.tsx": "b4ca6304910c1060d4b04f9adb1db19c2832041f",
     "apps/web/src/components/sidebar/SidebarThreadRow.tsx": "f7f47ccb30ceaffe6b8791d8b0404c92df8e4a76",
-    "apps/web/src/components/ChatView.tsx": "b36873a62dbd028c49979c083f0840acc22cf2cf",
-    "apps/web/src/components/CommandPalette.tsx": "486d8468f43622ec21a71296e0af96c2f2e9513b",
-    "apps/web/src/components/DiffPanel.tsx": "cb5606e637a534b45c135d7d0955aad835f4a1c7",
+    "apps/web/src/components/ChatView.tsx": "4b9f3b9008fdc8a7f7df063334d3841036c8d6cc",
+    "apps/web/src/components/CommandPalette.tsx": "da26fae8c4ff33c2c5a02d61211d8a8a4a931b76",
+    "apps/web/src/components/DiffPanel.tsx": "8df21647c2007eff3e280c5f3bb95094d0edc595",
     "apps/web/src/components/DiffPanelShell.tsx": "effdb04b9f06ad1dc1b42af45becab025b4ace72",
     "apps/web/src/components/RightPanelTabs.tsx": "0933370c4179e5c4f0e390572ed948f0484b51b2",
     "apps/web/src/components/ThreadTerminalDrawer.tsx": "e54148e770dfa39a0d5ac7788b86b6dcbd92fb54",
-    "apps/web/src/components/chat/ChatComposer.tsx": "a94ad8940b92cf68435a1c94aa2862fb222c2da2",
+    "apps/web/src/components/chat/ChatComposer.tsx": "05aca846f26f14b0cb1f753df89a48360a90a866",
     "apps/web/src/components/chat/ComposerSurface.tsx": "2b86a58d4c2e2db5af82a5f9c8e5b42270d5d3e7",
-    "apps/web/src/components/chat/MarkdownCodeBlock.tsx": "1e65dd925d27ea4cb95c465fab82b2ec0bbc90f5",
-    "apps/web/src/components/chat/MessagesTimeline.tsx": "d2f609688003718d26bf91dd2247235a1f8fbe90",
+    "apps/web/src/components/chat/MarkdownCodeBlock.tsx": "10ecbc487fa18e01fbee01b97041946765baf801",
+    "apps/web/src/components/chat/MessagesTimeline.tsx": "db806dc3352b4a300a1ed945b30d864a4bf42f25",
     "apps/web/src/components/chat/ThreadDetailsBlocks.tsx": "9eadd046e179c9e30c3871eda78fb5887fd1c7b4",
     "apps/web/src/components/chat/ThreadDetailsCard.tsx": "bfe69fd0461d498b84c81e77508be1c887836a3f",
     "apps/web/src/components/chat/ThreadDetailsIssueRows.tsx": "865d13b426de3cb304e05533a0806cdcd78577f2",
@@ -35,7 +35,7 @@
     "apps/web/src/components/ui/select.tsx": "c453a0813648119d7ad8224724777a529406ee2e",
     "apps/web/src/components/usage/UsageLimitsPooled.tsx": "430f5362337e98575c28864be095ce4e7028cf14",
     "apps/web/src/components/sidebar/SidebarChrome.tsx": "8999090de9354118e5c4dac4ed22401ae9bfbf7c",
-    "apps/web/src/components/ui/sidebar.tsx": "45135e40e2cb646dec1cf35dd0ed5b9361b80fdb",
+    "apps/web/src/components/ui/sidebar.tsx": "e9e7925a26d2933a2714d5613eba0b862bdaa9be",
     "apps/web/src/components/sidebar/SidebarListMarkers.tsx": "a8503fe1306babf43efb9bab38dbea3aa54e713b",
     "apps/web/src/components/ui/collapsible-section-header.tsx": "04cd31b6249abb94b1aae32534c3ca755ec5d0ba",
     "apps/web/src/components/ui/dialog.tsx": "7de6e56542877555bd9750d0ff152c8a13802060",
@@ -44,6 +44,6 @@
     "apps/web/src/components/sidebar/SidebarThreadGroup.tsx": "7bb0fae1125de836e09dfc10cc02817da7954a33",
     "apps/web/src/components/Sidebar.logic.ts": "139827cf5cb966a61f39e234f237654f2c3ec5fa",
     "packages/client-runtime/src/state/threadSettled.ts": "a194a1b1cd8a8230beab41df274747e7f222fcdf",
-    "packages/contracts/src/orchestrationV2ShellWire.ts": "08de8490543ff697dce843d0c42cc87ed7b042c3"
+    "packages/contracts/src/orchestrationV2ShellWire.ts": "9a17225238bda4dfaf4071e8da2d17755de43f6b"
   }
 }
