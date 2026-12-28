@@ -4,6 +4,12 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.5.1
+
+If you move a thread between linked Macs, the sidebar no longer keeps a place for the hidden copy once the linked Mac lists the open thread in one of your groups.
+
+On T3 Code Nightly 6924, selected diff lines match the palette in Islands, Islands Tinted, T3 Code, Ocean and Iris. Grove, Ember and T3 Chat keep T3’s blue, because their accents are too close to the colors of added or deleted lines. Blue & orange diffs keep T3’s teal.
+
 ## What’s new in 0.5.0
 
 On T3 Code Nightly 6885, a run that ends because the provider blocked a tool call shows **Needs you** until you open the thread. In Flight and Pinned count it under `!` instead of the unread dot. A Captain’s `!` counts direct children that need your attention, including approval and input requests.
@@ -168,7 +174,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.5.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.0 --generate-notes --draft
+gh release create v0.5.1 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.1 --generate-notes --draft
 ```
 
 ## License
