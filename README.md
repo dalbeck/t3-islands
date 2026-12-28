@@ -4,6 +4,12 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.5.1
+
+If you move a thread between linked Macs, the sidebar no longer keeps a place for the hidden copy once the linked Mac lists the open thread in one of your groups.
+
+On T3 Code Nightly 6924, selected diff lines match the palette in Islands, Islands Tinted, T3 Code, Ocean and Iris. Grove, Ember and T3 Chat keep T3’s blue, because their accents are too close to the colors of added or deleted lines. Blue & orange diffs keep T3’s teal.
+
 ## What’s new in 0.5.0
 
 On T3 Code Nightly 6885, a run that ends because the provider blocked a tool call shows **Needs you** until you open the thread. In Flight and Pinned count it under `!` instead of the unread dot. A Captain’s `!` counts direct children that need your attention, including approval and input requests.
@@ -93,7 +99,7 @@ Choose an **Islands ·** entry in Settings → Appearance to keep the Islands sp
 
 Each version starts with all 61 color roles for each appearance. Islands adjusts the active search match, terminal selection and terminal scrollbar colors for readability. The desktop header and gutters use the palette’s divider colors to keep the panels distinct. Artwork and styling specific to built-in theme IDs may differ.
 
-[The palette snapshot](src/t3-palettes.json) comes from [T3 Code’s theme definitions](https://github.com/pingdotgg/t3code/blob/d8e07759c18c99e2f090bab89ad9ce7f7225023e/packages/shared/src/themePalettes.ts) under [T3’s MIT license](src/T3-LICENSE.txt). Both modes for all six palettes were checked against Nightly 0.1.17-nightly.20261218.6418. The resolved colors are the same in [Nightly 0.1.19-nightly.20261227.6885](https://github.com/pingdotgg/t3code/blob/v0.1.19-nightly.20261227.6885/packages/shared/src/themePalettes.ts). The files do not track future upstream palette edits automatically. To refresh them, run `node src/palettes.mjs`, rebuild and republish under the same IDs. The script reads the installed Nightly’s palettes, or those of a release tag you pass. Don’t copy the color maps by hand. T3 fills in some roles from others, so the maps in its source are incomplete.
+[The palette snapshot](src/t3-palettes.json) comes from [T3 Code’s theme definitions](https://github.com/pingdotgg/t3code/blob/d8e07759c18c99e2f090bab89ad9ce7f7225023e/packages/shared/src/themePalettes.ts) under [T3’s MIT license](src/T3-LICENSE.txt). Both modes for all six palettes were checked against Nightly 0.1.17-nightly.20261218.6418. The resolved colors are the same in [Nightly 0.1.19-nightly.20261228.6924](https://github.com/pingdotgg/t3code/blob/v0.1.19-nightly.20261228.6924/packages/shared/src/themePalettes.ts). The files do not track future upstream palette edits automatically. To refresh them, run `node src/palettes.mjs`, rebuild and republish under the same IDs. The script reads the installed Nightly’s palettes, or those of a release tag you pass. Don’t copy the color maps by hand. T3 fills in some roles from others, so the maps in its source are incomplete.
 
 ### Publish all eight without the helper
 
@@ -168,7 +174,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.5.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.0 --generate-notes --draft
+gh release create v0.5.1 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.1 --generate-notes --draft
 ```
 
 ## License

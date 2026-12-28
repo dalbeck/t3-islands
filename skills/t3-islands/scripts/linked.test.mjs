@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { linkedRefresh, linkedRows } from './linked.mjs'
+import { threadFor } from './auto-group.mjs'
+import { buildInFlightLayout, IN_FLIGHT_GROUP } from './in-flight.mjs'
+import { linkedRefresh, linkedRows, withoutMovedCopies } from './linked.mjs'
 
 const id = (n) => 'aaaaaaaa-bbbb-cccc-dddd-' + String(n).padStart(12, '0')
 const environmentId = id(1)
@@ -103,4 +105,46 @@ test('linked lists handle pagination, overlapping pages and unsupported rows', a
     ),
     /Incomplete/,
   )
+})
+
+test('a thread moved between Macs takes one In Flight slot, on the Mac where it continues', () => {
+  const here = id(8)
+  const local = id(5)
+  const remote = id(6)
+  const shell = (extra) => {
+    const t = threadFor({
+      id: local,
+      status: 'running',
+      lineage: {},
+      group: IN_FLIGHT_GROUP,
+      ...extra,
+    })
+    return new Map([[t.id, t]])
+  }
+  const linked = [
+    { environmentId, threadId: remote, group: IN_FLIGHT_GROUP.id, label: 'app' },
+  ]
+  const slots = (threads, rows) => {
+    const shown = withoutMovedCopies(threads, rows)
+    return buildInFlightLayout(here, shown.threads, shown.linked).items
+  }
+  const localRow = { key: here + ':' + local, slot: 1, last: true }
+  const remoteRow = { key: environmentId + ':' + remote, slot: 1, last: true }
+  const movedFrom = { environmentId, threadId: remote }
+  const handoff = { state: 'departed', environmentId, threadId: remote }
+
+  assert.deepEqual(slots(shell({ movedFrom }), linked), [localRow])
+  assert.deepEqual(slots(shell({ handoff }), linked), [remoteRow])
+  // T3 keeps the copy while it cannot list the thread it continues as.
+  assert.deepEqual(slots(shell({ handoff }), []), [localRow])
+  assert.deepEqual(
+    slots(shell({ handoff: { ...handoff, state: 'departing' } }), []),
+    [localRow],
+  )
+  assert.equal(slots(shell({ handoff: { ...handoff, state: 'failed' } }), linked).length, 2)
+  // An archived continuation is not listed, so it hides nothing.
+  const archived = shell({ movedFrom, archivedAt: '2026-01-01T00:00:00Z' })
+  assert.deepEqual(withoutMovedCopies(archived, linked).linked, linked)
+  const settled = shell({ movedFrom, settledOverride: 'settled' })
+  assert.deepEqual(withoutMovedCopies(settled, linked).linked, [])
 })

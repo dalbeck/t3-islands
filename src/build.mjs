@@ -136,6 +136,21 @@ function readingColors(colors, preset, dark) {
   }
 }
 
+// T3 marks selected diff lines in blue. Match the palette only where its accent
+// is clearly apart from green additions and red deletions. Blue & orange has
+// its own color, chosen for color blindness.
+const diffSelections = new Set(['islands', 't3-code', 'ocean', 'iris'])
+
+function diffSelection(preset) {
+  return diffSelections.has(preset || 'islands')
+    ? `
+:root:not([data-diff-color-scheme="blue-orange"]) {
+  --diff-selection: var(--ring);
+}
+`
+    : ''
+}
+
 function assemble(name, dark, light, preset, groups) {
   const header = preset ? `
 @media (min-width: 768px) and (forced-colors: none) {
@@ -151,7 +166,7 @@ function assemble(name, dark, light, preset, groups) {
     colors: readingColors(dark, preset, true),
     variants: { light: readingColors(light, preset, false) },
     css: variables(':root.dark', dark, 'dark', preset)
-      + variables(':root:not(.dark)', light, 'light', preset) + '\n' + style + branding + reviewCSS(groups) + header,
+      + variables(':root:not(.dark)', light, 'light', preset) + '\n' + style + diffSelection(preset) + branding + reviewCSS(groups) + header,
   }
 }
 
