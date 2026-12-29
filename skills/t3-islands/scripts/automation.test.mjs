@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import {
   checks,
   findMissing,
+  inspectHooks,
   safety,
   checkThemes,
   featureReport,
@@ -175,4 +176,21 @@ test('grouping-only installs allow owner and family logic without themes or proj
   assert.equal(features.projects, 'disabled')
   assert.equal(features.grouping, 'passed')
   assert.equal(features.families, 'passed')
+})
+
+test('native cues report missing markup independently of required hooks', () => {
+  const required = Object.values(checks).flat()
+  const samples = {
+    activeTerminal: '"data-active-terminal":e===i?``:void 0',
+    goal: 'thread status: working on a goal;icon:`working`,className:`text-info-foreground`',
+    settingUp: 't.status===`preparing`?e`Setting up`',
+    limited: 'lastErrorClass===`usage_limit`?`limited`:`failed`;thread status: usage limited;icon:`failed`,className:`text-warning-foreground`',
+  }
+  for (const omit of ['', ...Object.keys(samples)]) {
+    const source = Object.entries(samples).filter(([key]) => key !== omit).map(([, value]) => value)
+    const report = inspectHooks([...required, '[data-active-terminal] textarea', ...source])
+    assert.deepEqual(report.missing, [])
+    for (const key of Object.keys(samples))
+      assert.equal(report.nativeCues[key], key === omit ? 'missing' : 'passed')
+  }
 })
