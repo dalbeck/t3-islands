@@ -60,8 +60,10 @@ The filter affects only the sample sidebar. It leaves the open conversation and 
 
 ## Compatibility checks
 
-Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261228.6924. The T3 files our CSS depends on were last reviewed against the same version.
+Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261229.6965. The T3 files our CSS depends on were last reviewed against the same version.
 
+- Switch between split terminals in both directions. Only the active pane should have an accent outline. Closing the split should remove it without changing the terminal grid.
+- Check Goal and Setting up with the native working icon and Limited with the warning icon. In Flight outline rows show icons alone. Check that hover controls and jump hints leave the title width unchanged.
 - Keep the theme source in Git. Publish through T3’s theme API with a consistent ID per theme and both appearance variants. T3 stores themes in user data outside the application bundle.
 - Use color roles for the palette. Prefer documented stable selectors. The desktop gutters also use Nightly data attributes for the sidebar container, chat column and canvas, and docked right panel. These may change between releases. Avoid generated class names and changes to application files.
 - After a Nightly update, run `node src/nightly.mjs`. It lists the T3 files our CSS depends on that changed since the last review. Compare each one with our selectors, copy any changed row structure into `src/layout.test.mjs`, then record the review with `--save`. If `themePalettes.ts` is listed, run `node src/palettes.mjs` to see whether any colors changed. The helper’s own check finds missing names, not elements that moved.

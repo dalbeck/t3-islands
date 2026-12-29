@@ -117,8 +117,17 @@ function buildMatchers(needed) {
   return matchers
 }
 
-function missingHooks(sources) {
-  const needed = new Set(Object.values(checks).flat())
+// Optional native cues can disappear without making theme writes unsafe.
+// Check the pane attribute assignment separately from T3's focus selector.
+const cues = {
+  activeTerminal: ['"data-active-terminal":'],
+  goal: ['thread status: working on a goal', 'icon:`working`,className:`text-info-foreground`'],
+  settingUp: ['`Setting up`', 'status===`preparing`'],
+  limited: ['thread status: usage limited', '`usage_limit`?`limited`', 'icon:`failed`,className:`text-warning-foreground`'],
+}
+
+function missingHooks(sources, required = checks) {
+  const needed = new Set(Object.values(required).flat())
   const threshold = 8
   let matchers = null
   for (const data of sources) {
@@ -152,7 +161,7 @@ function missingHooks(sources) {
     if (!needed.size) break
   }
   return Object.fromEntries(
-    Object.entries(checks)
+    Object.entries(required)
       .map(([key, terms]) => [key, terms.filter((term) => needed.has(term))])
       .filter(([, terms]) => terms.length),
   )
@@ -256,10 +265,18 @@ export function installedApp() {
 }
 export function inspect(app) {
   const version = appVersion(app.app)
-  const hooks = missingHooks(bundles(app.path))
+  return { version, stamp: app.stamp, ...inspectHooks(bundles(app.path)) }
+}
+
+export function inspectHooks(sources) {
+  const hooks = missingHooks(sources, { ...checks, ...cues })
+  const nativeCues = {}
+  for (const key of Object.keys(cues)) {
+    nativeCues[key] = hooks[key] ? 'missing' : 'passed'
+    delete hooks[key]
+  }
   return {
-    version,
-    stamp: app.stamp,
+    nativeCues,
     missing: Object.keys(hooks),
     missingHooks: hooks,
   }

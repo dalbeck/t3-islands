@@ -306,3 +306,65 @@ test('selection actions match the menu surface in light and dark without changin
     assert.equal(other[2], 'none')
   }
 })
+
+test('the accent follows the active split without changing pane size', { skip }, async () => {
+  const theme = JSON.parse(readFileSync(new URL('../themes/islands.json', import.meta.url)))
+  const result = await measure(
+    '<div data-thread-terminal-drawer><div id="grid"><div id="a" data-active-terminal></div><div id="b"></div></div></div>',
+    `const grid = document.getElementById('grid')
+    const a = document.getElementById('a'), b = document.getElementById('b')
+    return ['light', 'dark'].map(mode => {
+      document.documentElement.className = mode
+      grid.style.gridAutoFlow = mode === 'light' ? 'row' : 'column'
+      grid.append(b)
+      a.toggleAttribute('data-active-terminal', true)
+      b.toggleAttribute('data-active-terminal', false)
+      const size = () => [a.clientWidth, a.clientHeight].join(',')
+      const before = size()
+      const first = style('a').outlineStyle === 'solid' && style('a').outlineColor === style('grid').color && style('b').outlineStyle === 'none'
+      a.removeAttribute('data-active-terminal')
+      b.setAttribute('data-active-terminal', '')
+      const moved = style('a').outlineStyle === 'none' && style('b').outlineStyle === 'solid' && before === size()
+      a.remove()
+      const single = style('b').outlineStyle === 'none'
+      grid.prepend(a)
+      return {first, moved, single}
+    })`,
+    `.light { --ring: ${theme.variants.light.accent} } .dark { --ring: ${theme.colors.accent} }
+     #grid { display: grid; width: 400px; height: 200px; color: var(--ring) }`,
+  )
+  assert.deepEqual(result, Array(2).fill({ first: true, moved: true, single: true }))
+})
+
+test('In Flight keeps native Goal, Setting up and Limited icons in narrow outline rows', { skip }, async () => {
+  const group = '11111111-1111-4111-8111-111111111111'
+  const rows = ['Goal', 'Setting up', 'Limited'].map((name, i) =>
+    `<div data-testid="sidebar-row-outline" data-sidebar-parent="group:active:${group}" class="opacity-70" aria-label="${name}">
+      <div class="flex h-6"><span class="text-sm truncate">Review a long change across repositories</span>
+      <span class="relative flex h-6 justify-end"><span><span class="text-${i === 2 ? 'warning' : 'info'}-foreground">
+        <svg id="icon${i}" aria-hidden="true" width="14" height="14"></svg>
+      </span></span></span></div></div>`).join('')
+  const result = await measure(
+    `<div data-slot="sidebar" style="width:200px">${rows}</div>`,
+    `return ['dark', 'light'].map(mode => {
+      document.documentElement.className = mode
+      return [...document.querySelectorAll('svg')].map(icon => {
+        const rect = icon.getBoundingClientRect()
+        const row = icon.closest('[data-sidebar-parent]')
+        const bounds = row.getBoundingClientRect()
+        return [getComputedStyle(icon).color, getComputedStyle(row).opacity,
+          rect.width > 0 && rect.right <= bounds.right && rect.left >= row.querySelector('.truncate').getBoundingClientRect().right]
+      })
+    })`,
+    `@layer utilities {
+      .flex {display:flex} .truncate {min-width:0; flex:1} .opacity-70 {opacity:.7}
+      .text-info-foreground {color:var(--info)} .text-warning-foreground {color:var(--warning)}
+      .dark {--info:skyblue;--warning:orange} .light {--info:blue;--warning:brown}
+    } ${inFlightRowCSS(group)}`,
+  )
+  for (const [i, [goal, setup, limited]] of result.entries()) {
+    assert.deepEqual(goal, [i ? 'rgb(0, 0, 255)' : 'rgb(135, 206, 235)', '1', true])
+    assert.deepEqual(setup, goal)
+    assert.deepEqual(limited, [i ? 'rgb(165, 42, 42)' : 'rgb(255, 165, 0)', '1', true])
+  }
+})

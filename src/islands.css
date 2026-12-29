@@ -182,6 +182,13 @@
       color: var(--accent-foreground);
       font-weight: 600;
     }
+    /* Follow the active pane without resizing the terminal grid. */
+    [data-active-terminal]:not(:only-child) {
+      outline-style: solid;
+      outline-width: 1px;
+      outline-color: var(--ring);
+      outline-offset: -1px;
+    }
     button[aria-pressed]:focus-visible {
       border-radius: 5px;
       outline-style: solid;
