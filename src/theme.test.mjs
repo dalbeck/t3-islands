@@ -75,7 +75,10 @@ for (const id of ['islands', 'islands-tinted']) {
     assert.equal(theme.version, 1)
     assert.equal(theme.appearance, 'dark')
     assert.ok(theme.css.length < 100000)
-    assert.doesNotMatch(withoutLimitOverrides(theme.css).replace(sectionImage, '').replace(collapsedPreview, ''), /@import|url\(|image-set\(|(?:^|[;{])\s*(?:display|visibility|overflow|pointer-events|position|height|width|outline)\s*:/i)
+    // Only the empty group backdrop may sit behind the native controls.
+    const backdrop = 'content: "";\n      position: absolute;\n      pointer-events: none;\n      z-index: -1;\n      inset: -1px 0 0;'
+    assert.ok(theme.css.includes(backdrop))
+    assert.doesNotMatch(withoutLimitOverrides(theme.css.replace(backdrop, '')).replace(sectionImage, '').replace(collapsedPreview, ''), /@import|url\(|image-set\(|(?:^|[;{])\s*(?:display|visibility|overflow|pointer-events|position|height|width|outline)\s*:/i)
   })
   for (const [mode, palette] of Object.entries({ dark: theme.colors, light: theme.variants.light })) {
     test(id + ' ' + mode + ' palette and text contrast', () => {
@@ -326,7 +329,7 @@ test('reading refinements keep native states and avoid decorative edge accents',
   assert.match(css, /:focus-within \{\s*--chat-composer-outline: var\(--ring\);\s*box-shadow: 0 0 0 3px/)
   for (const theme of [buildTheme(false), buildTheme(true), ...presets.values()]) {
     for (const colors of [theme.colors, theme.variants.light]) {
-      assert.ok(theme.css.includes('--islands-active: ' + colors.sidebarRowActive + ';'))
+      assert.ok(theme.css.includes('--islands-row-active: ' + colors.sidebarRowActive + ';'))
       assert.ok(theme.css.includes('--islands-hover: ' + colors.sidebarRowHover + ';'))
       assert.notEqual(colors.searchMatchActiveBackground, colors.searchMatchBackground)
       assert.notEqual(colors.terminalScrollbar, colors.terminalScrollbarHover)

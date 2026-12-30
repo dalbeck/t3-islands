@@ -4,6 +4,12 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.5.4
+
+On T3 Code Nightly 7019, all eight themes restore group backgrounds and rounded corners. In Flight uses your theme’s accent, Other keeps a neutral tint, and the selected thread shows its background again.
+
+Prefer to browse by project? Turn on **Settings → General → Boring sidebar (group by project)**. Enable **Two-line folder rows** to show details such as the branch below each title. Turn off project folders to return to your [grouped sidebar](docs/sidebar.md#native-project-folders). The helper continues managing groups in the background.
+
 ## What’s new in 0.5.3
 
 On T3 Code Nightly 7005, refresh the board to see **Action required** in Review when a background task needs you to do something outside the thread, such as sign in. Ordinary waits stay in Doing.
@@ -184,7 +190,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.5.3 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.3 --generate-notes --draft
+gh release create v0.5.4 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.4 --generate-notes --draft
 ```
 
 ## License

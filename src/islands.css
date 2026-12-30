@@ -273,6 +273,44 @@
   }
 }
 
+/* Nightly 7019 removed the group tint layer. Keep it behind the rail
+   and row controls. Review and In Flight override the visual last row. */
+@media (forced-colors: none) {
+  [data-slot="sidebar"] ul[role="presentation"] > li:where(
+    :has(> button[data-sidebar-row^="group:active:"]),
+    :has(> [data-sidebar-parent^="group:active:"])
+  ) {
+    isolation: isolate;
+    &::before {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      z-index: -1;
+      inset: -1px 0 0;
+      background-color: color-mix(in srgb, var(--sidebar-foreground) 4%, transparent);
+    }
+    &:where(:has(> button[aria-expanded]))::before {
+      inset-block-start: .25rem;
+      border-start-start-radius: var(--radius-md, .375rem);
+      border-start-end-radius: var(--radius-md, .375rem);
+    }
+    &:where(:has(> button[aria-expanded="false"], > span.start-3 > span:only-child))::before {
+      border-end-start-radius: var(--radius-md, .375rem);
+      border-end-end-radius: var(--radius-md, .375rem);
+    }
+  }
+}
+
+/* Native project folders keep their count, status dot and new-thread action. */
+[data-slot="sidebar"] button[data-project-folder] > span.truncate {
+  font-weight: 700;
+  color: var(--sidebar-foreground);
+}
+[data-slot="sidebar"] [data-testid="sidebar-row-folder"] {
+  border-radius: var(--radius-md, .375rem);
+  &.bg-sidebar-row-active > div:first-child > span.text-sm.truncate { font-weight: 650; }
+}
+
 /* Only provider groups have a provider mark followed by the owner label.
    Leave the disclosure chevron, drag handle and action buttons alone. */
 [data-slot="sidebar"] button[data-sidebar-row][aria-expanded]
@@ -326,7 +364,7 @@
 /* Keep the native row and the shield aligned. Tighten the space below
    the title only on desktop, without reducing the action button sizes. */
 @media (min-width: 768px) and (hover: hover) {
-  [data-slot="sidebar"] li[data-sidebar-section="active"] [data-testid="sidebar-row-outline"] {
+  [data-slot="sidebar"] li[data-sidebar-section="active"] :is([data-testid="sidebar-row-outline"], [data-testid="sidebar-row-folder"].flex-col) {
     padding-block-end: .1875rem;
     > div.flex.h-6 + div.flex.min-h-4 { margin-block-start: 0; }
 
@@ -469,7 +507,7 @@
 @media (forced-colors: none) {
   [data-thread-item] {
     --sidebar-row-hover: color-mix(in srgb, var(--sidebar) 40%, var(--islands-hover));
-    --sidebar-row-active: color-mix(in srgb, var(--ring) 10%, var(--islands-active));
+    --sidebar-row-active: color-mix(in srgb, var(--ring) 10%, var(--islands-row-active));
 
     .bg-sidebar-row-active { font-weight: 650; }
     .bg-sidebar-row-selected {
