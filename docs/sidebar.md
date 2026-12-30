@@ -6,6 +6,12 @@ Run commands from the repository root unless a step specifies another directory.
 
 Use the [board](#use-the-islands-board-in-stock-t3) for a read-only snapshot. The [macOS helper](#automatic-grouping-and-captain-markers-on-macos) can change native groups. The [sidebar modes](#sidebar-stability-modes) control how the helper organizes active work.
 
+## Native project folders
+
+On Nightly 7019, open **Settings → General** and turn on **Boring sidebar (group by project)**. Enable **Two-line folder rows** to show the details you chose in **Appearance** below each title. T3 controls folder order, counts, status dots and the new-thread button.
+
+Project folders replace the active group view while enabled. The helper continues managing memberships in the background. Turn off **Boring sidebar** to see In Flight or the Review groups again. Switching views requires no theme rebuild.
+
 ## Use the Islands board in stock T3
 
 The board needs Codex. The [T3 Islands skill](../skills/t3-islands/SKILL.md) uses the local Codex agent and T3’s project and thread tools. The themes and the macOS helper do not need it. [Setup](../README.md#install-on-a-mac) works from any agent or a terminal. To install the skill from this checkout on macOS, run the following once.

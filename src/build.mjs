@@ -97,7 +97,7 @@ function block(colors, preset) {
 
 function variables(selector, colors, mode, preset) {
   return `${selector} {
-  --islands-active: ${colors.sidebarRowActive};
+  --islands-row-active: ${colors.sidebarRowActive};
   --islands-hover: ${colors.sidebarRowHover};
   --islands-frame: ${frame(colors, mode, preset)};
   --islands-tools: ${colors.sidebar};

@@ -31,12 +31,12 @@ const skip = !chrome && !process.env.CI && 'Chrome is not installed'
 const { css } = JSON.parse(readFileSync(new URL('../themes/islands.json', import.meta.url), 'utf8'))
 
 // Loads the page at 150%, where a 1px box and a 1px border can differ.
-async function measure(body, script, style = '') {
+async function measure(body, script, style = '', appearance = 'dark') {
   assert.ok(chrome, 'Set CHROME_PATH to a Chrome or Chromium binary')
   const dir = mkdtempSync(join(tmpdir(), 'islands-layout-'))
   try {
     const file = join(dir, 'page.html')
-    writeFileSync(file, `<!doctype html><html class="dark"><meta charset="utf-8">
+    writeFileSync(file, `<!doctype html><html class="${appearance}"><meta charset="utf-8">
 <style>*, ::before, ::after { box-sizing: border-box; border: 0 solid; }</style>
 <style>${css}</style><style>${style}</style><body>${body}<pre id="result"></pre><script>
 const style = (id, pseudo) => getComputedStyle(document.getElementById(id), pseudo)
@@ -368,3 +368,53 @@ test('In Flight keeps native Goal, Setting up and Limited icons in narrow outlin
     assert.deepEqual(limited, [i ? 'rgb(165, 42, 42)' : 'rgb(255, 165, 0)', '1', true])
   }
 })
+
+for (const appearance of ['dark', 'light']) {
+  test(`7019 group backgrounds stop at the last elbow (${appearance})`, { skip }, async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    const header = (key, open) => `<li id="${key}"><button data-sidebar-row="group:active:${id}" aria-expanded="${open}"></button></li>`
+    const row = (key, stem) => `<li id="${key}" data-thread-item="${key}" data-sidebar-section="active">
+      <span aria-hidden="true" class="start-3">${stem ? '<span class="inset-y-0"></span>' : ''}<span></span></span>
+      <div data-testid="sidebar-row-outline" data-sidebar-parent="group:active:${id}"></div></li>`
+    const result = await measure(
+      `<div data-slot="sidebar"><ul role="presentation">${header('open', true)}${row('first', true)}${row('last', false)}${header('closed', false)}
+      <li id="loose" data-thread-item="free"></li></ul></div>`,
+      `return ['open','first','last','closed','loose'].map(id => {
+        const s = style(id, '::before')
+        return [s.content, s.top, s.borderBottomLeftRadius, s.pointerEvents, s.backgroundColor]
+      })`,
+      `:root { --ring: red; --sidebar-foreground: white; } li {position: relative} ${inFlightRowCSS(id)}`,
+      appearance,
+    )
+    for (const [i, row] of result.slice(0, 4).entries()) {
+      assert.deepEqual(row.slice(0, 4), ['""', i === 0 || i === 3 ? '4px' : '-1px', i >= 2 ? '6px' : '0px', 'none'])
+      assert.match(row[4], /0\.07/)
+    }
+    assert.equal(result[4][0], 'none')
+  })
+
+  test(`native folders keep both row layouts and a usable active color (${appearance})`, { skip }, async () => {
+    const row = (id, multiline) => `<li id="${id}" data-thread-item="${id}" data-sidebar-section="active">
+      <div data-testid="sidebar-row-folder" class="bg-sidebar-row-active ${multiline ? 'flex-col' : 'h-9'}" data-sidebar-parent="folder:x">
+        <div class="${multiline ? 'flex h-6' : 'contents'}"><span id="${id}-title" class="text-sm truncate">Title</span></div>
+        ${multiline ? '<div id="meta" class="flex min-h-4">Branch</div>' : ''}
+      </div></li>`
+    const result = await measure(
+      `<div data-slot="sidebar"><ul role="presentation"><li data-testid="sidebar-project-folder">
+        <button data-project-folder="x" aria-expanded="true"><span class="truncate" id="name">Tools</span></button></li>
+        ${row('one', false)}${row('two', true)}</ul></div>`,
+      `return [style('name').fontWeight, style('one-title').fontWeight, style('two-title').fontWeight,
+        style('one').order, style('two').order, style('two','::before').content, style('meta').marginTop,
+        getComputedStyle(document.querySelector('.bg-sidebar-row-active')).backgroundColor,
+        matchMedia('(min-width: 768px) and (hover: hover)').matches]`,
+      ':root { --ring: red } .bg-sidebar-row-active { background: var(--sidebar-row-active) } .min-h-4 { margin-top: 2px }',
+      appearance,
+    )
+    const [name, single, multi, firstOrder, secondOrder, backdrop, gap, color, compact] = result
+    assert.deepEqual([name, single, multi], ['700', '650', '650'])
+    assert.deepEqual([firstOrder, secondOrder, backdrop], ['0', '0', 'none'])
+    // Headless Chrome can report no hover even at desktop widths.
+    assert.equal(gap, compact ? '0px' : '2px')
+    assert.match(color, /color\(srgb/)
+  })
+}
