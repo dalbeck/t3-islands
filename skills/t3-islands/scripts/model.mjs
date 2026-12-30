@@ -5,7 +5,7 @@ export const ownerKey = (p) =>
   p?.owner && p.host ? p.host + '/' + p.owner : ''
 export function lane(t) {
   if (t.settled) return 'Done'
-  if (t.input) return 'Review'
+  if (t.input || t.needsUserAction) return 'Review'
   if (['failed', 'interrupted', 'cancelled', 'rolled_back'].includes(t.status))
     return 'Blocked'
   if (t.snoozed || t.status === 'idle') return 'Idle'
