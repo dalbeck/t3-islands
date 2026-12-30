@@ -405,11 +405,16 @@ for (const appearance of ['dark', 'light']) {
         ${row('one', false)}${row('two', true)}</ul></div>`,
       `return [style('name').fontWeight, style('one-title').fontWeight, style('two-title').fontWeight,
         style('one').order, style('two').order, style('two','::before').content, style('meta').marginTop,
-        getComputedStyle(document.querySelector('.bg-sidebar-row-active')).backgroundColor]`,
+        getComputedStyle(document.querySelector('.bg-sidebar-row-active')).backgroundColor,
+        matchMedia('(min-width: 768px) and (hover: hover)').matches]`,
       ':root { --ring: red } .bg-sidebar-row-active { background: var(--sidebar-row-active) } .min-h-4 { margin-top: 2px }',
       appearance,
     )
-    assert.deepEqual(result.slice(0, 7), ['700', '650', '650', '0', '0', 'none', '0px'])
-    assert.match(result[7], /color\(srgb/)
+    const [name, single, multi, firstOrder, secondOrder, backdrop, gap, color, compact] = result
+    assert.deepEqual([name, single, multi], ['700', '650', '650'])
+    assert.deepEqual([firstOrder, secondOrder, backdrop], ['0', '0', 'none'])
+    // Headless Chrome can report no hover even at desktop widths.
+    assert.equal(gap, compact ? '0px' : '2px')
+    assert.match(color, /color\(srgb/)
   })
 }
