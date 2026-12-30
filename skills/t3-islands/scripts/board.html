@@ -537,13 +537,15 @@
             : 'Settled · ' + t.status
           : t.input
             ? 'Input requested'
-            : t.blocked
-              ? 'Waiting on thread'
-              : t.snoozed
-                ? 'Snoozed'
-                : t.status === 'completed'
-                  ? 'Run finished'
-                  : t.status.replaceAll('_', ' ')
+            : t.needsUserAction
+              ? 'Action required'
+              : t.blocked
+                ? 'Waiting on thread'
+                : t.snoozed
+                  ? 'Snoozed'
+                  : t.status === 'completed'
+                    ? 'Run finished'
+                    : t.status.replaceAll('_', ' ')
         const age = Math.max(0, (date - new Date(t.updated)) / 60000)
         const time = el(
           'span',
@@ -624,7 +626,7 @@
         $('.lanes').replaceChildren()
         for (const [lane, hint] of [
           ['Doing', 'Active or waiting'],
-          ['Review', 'Needs input or run finished'],
+          ['Review', 'Needs you or run finished'],
           ['Done', 'Settled in the last 7 days'],
         ]) {
           const group = selected.filter((t) => t.lane === lane)

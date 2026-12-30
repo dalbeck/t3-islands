@@ -4,6 +4,10 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.5.3
+
+On T3 Code Nightly 7005, refresh the board to see **Action required** in Review when a background task needs you to do something outside the thread, such as sign in. Ordinary waits stay in Doing.
+
 ## What’s new in 0.5.2
 
 When you split the terminal, a thin outline follows the active pane in your theme’s accent color. A single terminal stays unframed.
@@ -180,7 +184,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.5.2 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.2 --generate-notes --draft
+gh release create v0.5.3 themes/*.json --target "$(git rev-parse HEAD)" --title v0.5.3 --generate-notes --draft
 ```
 
 ## License

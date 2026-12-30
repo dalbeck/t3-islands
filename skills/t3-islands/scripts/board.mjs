@@ -60,6 +60,7 @@ const cards = rows
     lane: t.lane,
     updated: t.updated,
     input: t.input,
+    needsUserAction: t.needsUserAction,
     blocked: t.blocked,
     snoozed: t.snoozed,
     prs: t.prs,

@@ -290,3 +290,36 @@ test('only the explicit Other option can group the current ownerless thread', ()
   assert.equal(ops[0].after.name, 'Other')
   assert.equal(ops[0].currentOther, true)
 })
+
+test('the board distinguishes external action from ordinary waits', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'islands-collect-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const collect = eval(readFileSync(new URL('./collect.js', import.meta.url), 'utf8'))
+  const threads = [
+    { threadId: 'sign-in', pendingBackgroundTasks: [
+      { kind: 'subagent', childThreadId: 'child' },
+      { needsUserAction: true, description: 'private details' },
+    ] },
+    { threadId: 'ordinary', pendingBackgroundTasks: [{ awaited: true }] },
+    { threadId: 'older' },
+    { threadId: 'input', waitingForInput: true },
+  ].map((row) => ({ status: 'waiting', ...row }))
+  await collect({
+    mcp__t3_code__t3_environment_read: () => ({ structuredContent: { environmentId: 'local' } }),
+    mcp__t3_code__t3_project_list: () => ({ structuredContent: { projects: [] } }),
+    mcp__t3_code__t3_thread_list: ({ settled }) => ({
+      structuredContent: { threads: settled ? [] : threads },
+    }),
+    clock__curr_time: () => ({ current_time: '2026-12-30 00:00:00 UTC' }),
+    exec_command: ({ cmd }) => ({
+      exit_code: 0,
+      output: execFileSync('/bin/sh', ['-c', cmd], { env: { HOME: home }, encoding: 'utf8' }),
+    }),
+  })
+  const raw = readFileSync(join(home, '.local/share/t3-islands/snapshot.json'), 'utf8')
+  assert.ok(!raw.includes('private details'))
+  const rows = JSON.parse(raw).threads
+  assert.deepEqual(rows.map(lane), ['Review', 'Doing', 'Doing', 'Review'])
+  assert.deepEqual(rows[0].pending, ['child'])
+  assert.equal(lane({ ...rows[0], settled: true }), 'Done')
+})

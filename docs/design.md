@@ -60,7 +60,7 @@ The filter affects only the sample sidebar. It leaves the open conversation and 
 
 ## Compatibility checks
 
-Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261229.6965. The T3 files our CSS depends on were last reviewed against the same version.
+Based on the theme guide in T3 Code Nightly 0.1.19-nightly.20261229.6965. The T3 files our CSS depends on were last reviewed against Nightly 0.1.19-nightly.20261230.7005.
 
 - Switch between split terminals in both directions. Only the active pane should have an accent outline. Closing the split should remove it without changing the terminal grid.
 - Check Goal and Setting up with the native working icon and Limited with the warning icon. In Flight outline rows show icons alone. Check that hover controls and jump hints leave the title width unchanged.

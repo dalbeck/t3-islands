@@ -103,6 +103,9 @@
       group: t.group || null,
       snoozed: t.snoozed,
       input: t.waitingForInput,
+      needsUserAction: t.pendingBackgroundTasks?.some(
+        (task) => task.needsUserAction === true,
+      ),
       blocked: t.blockedOnThreadWait,
       prs: t.openPullRequestCount || 0,
     }
