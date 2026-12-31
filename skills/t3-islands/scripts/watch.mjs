@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import {
   projectFor,
   threadFor,
+  wakeSnoozed,
   select,
   commandFor,
 } from './auto-group.mjs'
@@ -446,7 +447,8 @@ function listen(ws, projection, origin) {
         settleTarget = null
         schedule()
       },
-      Math.max(0, at - Date.now()),
+      // A longer delay overflows and fires at once. Snoozes can last months.
+      Math.min(Math.max(0, at - Date.now()), 2 ** 31 - 1),
     )
   }
   function dropActiveThread(id) {
@@ -738,6 +740,7 @@ function listen(ws, projection, origin) {
       )
         earliest = at
     }
+    noteDeadline(wakeSnoozed(threads, now))
     const echo = reconcileAwaitingEcho(awaitingEcho, threads, now)
     if (echo.dirty) persist()
     if (echo.timedOut) return close(true)

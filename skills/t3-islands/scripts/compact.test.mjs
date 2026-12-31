@@ -223,8 +223,8 @@ const compile = ({ families, sidebar, groups }) =>
 
 test('a 37-thread sidebar and each extra crew stay within the size budget', () => {
   const sizes = [0, 1, 2].map((n) => compile(sidebarOf(n)).length)
-  // Allow 1k for the fixed group backgrounds and native folder styles.
-  assert.ok(sizes[0] < 51000, `37 threads take ${sizes[0]} characters`)
+  // Allow 1.5k for the fixed group backgrounds, native folder and search styles.
+  assert.ok(sizes[0] < 51500, `37 threads take ${sizes[0]} characters`)
   // One Captain with five children. This was about 9,000 characters before.
   const growth = sizes[2] - sizes[1]
   assert.ok(growth < 2500, `an extra crew takes ${growth} characters`)

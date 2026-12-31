@@ -4,6 +4,12 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.6.1
+
+A snoozed thread rejoins its Islands sections as soon as T3 wakes it. That happens when the timer ends, or earlier if the thread needs your approval, asks a new question or fails. Before, the helper skipped it until T3 cleared the snooze, such as when you sent a message. A thread that wakes on its timer gets a full week before it can move to Quiet.
+
+In project content search, the selected match has the same rounded shape and accent outline as command palette rows. Tested with Nightly 7071.
+
 ## What’s new in 0.6.0
 
 Open **Usage → Limits** to see each pool’s total and next refill above the account bars. When space allows, reset times sit below account names and percentages. Narrow pools keep T3’s numbered legend. Select a bar for account details.
@@ -196,7 +202,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.6.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.6.0 --generate-notes --draft
+gh release create v0.6.1 themes/*.json --target "$(git rev-parse HEAD)" --title v0.6.1 --generate-notes --draft
 ```
 
 ## License

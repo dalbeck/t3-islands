@@ -419,7 +419,7 @@ test('grouped system threads get their own repository heading without enabling a
   assert.deepEqual(items.map(item => item.label), ['actual-repo', 'tools'])
   assert.deepEqual(items[1].singles, [other])
   assert.match(css, /--repo-heading:\s*"tools"/)
-  for (const extra of [{ pinnedAt: 1 }, { snoozedUntil: 1 }, { settledAt: 1 }, { group: null }]) {
+  for (const extra of [{ pinnedAt: 1 }, { snoozedUntil: '2999-01-01' }, { settledAt: 1 }, { group: null }]) {
     assert.equal(fixture([[other, system(extra)]]).repos, undefined)
   }
 })

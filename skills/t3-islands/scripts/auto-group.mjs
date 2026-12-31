@@ -50,6 +50,44 @@ function needsAttention(t) {
   )
 }
 
+// Mirror T3's wake rule. T3 leaves the snooze dates on a thread it already
+// shows as awake, whether the timer ended or the thread needs you. A question,
+// background action or failure from before the snooze does not wake it.
+export function isSnoozed(t, now = Date.now()) {
+  if (!(Date.parse(t.snoozedUntil) > now)) return false
+  const since = Date.parse(t.snoozedAt)
+  const fresh = (at) => !(Date.parse(at) <= since)
+  const request = t.pendingRuntimeRequest
+  if (request && (request.kind !== 'user_input' || fresh(request.createdAt)))
+    return false
+  if (t.pendingSubagentRequest || t.pendingGuestMessageCount > 0) return false
+  if (
+    t.pendingBackgroundTasks?.some(
+      (task) => task.needsUserAction === true && fresh(task.needsUserActionAt),
+    )
+  )
+    return false
+  if ((t.activityRunStatus ?? t.status) !== 'failed') return true
+  const failedAt =
+    t.latestRunCompletedAt === undefined ? t.updatedAt : t.latestRunCompletedAt
+  return !!t.snoozedAt && !(Date.parse(failedAt) > since)
+}
+
+// T3 sends no event when a snooze timer ends. Switch those rows to their awake
+// state and return the next time one is due.
+export function wakeSnoozed(threads, now = Date.now()) {
+  let next = null
+  for (const row of threads.values()) {
+    if (!row.awake) continue
+    if (row.wakesAt <= now) {
+      Object.assign(row, row.awake)
+      delete row.awake
+      delete row.wakesAt
+    } else if (next === null || row.wakesAt < next) next = row.wakesAt
+  }
+  return next
+}
+
 // The latest run can differ from the active one during a transition.
 // Keep the start in memory so reconciles can cross a threshold without an event.
 function runDetails(t) {
@@ -118,7 +156,7 @@ function worktreeKey(path) {
 
 const movedKey = ({ environmentId, threadId }) => environmentId + ':' + threadId
 
-export function threadFor(t) {
+export function threadFor(t, now = Date.now()) {
   const held = heldOpen(t)
   // Nightly shows Needs you only once the row is otherwise ready. A missing
   // visit (or an unknown end time) cannot acknowledge a blocked run.
@@ -147,7 +185,9 @@ export function threadFor(t) {
     unread = completed > Date.parse(t.lastVisitedAt)
   }
   const closed = isClosedThread(t)
-  const outsideActive = !!(closed || t.pinnedAt || t.snoozedAt || t.snoozedUntil)
+  const snoozed = isSnoozed(t, now)
+  const wakesAt = Date.parse(t.snoozedUntil)
+  const outsideActive = !!(closed || t.pinnedAt || snoozed)
   const activity = activityTime(t)
   // Dynamic 7-day unread-failure expiry evaluated against reconcile's clock.
   // Never persist visit timestamps or failure expiry to disk.
@@ -186,7 +226,7 @@ export function threadFor(t) {
       t.lineage?.sideChat ||
       t.lineage?.workflowStep
     ),
-    ...(t.pinnedAt && !closed && !t.snoozedAt && !t.snoozedUntil
+    ...(t.pinnedAt && !closed && !snoozed
       ? {
           pinned: true,
           pinnedAt: Date.parse(t.pinnedAt),
@@ -197,7 +237,8 @@ export function threadFor(t) {
     groupedActive: !!t.group && !outsideActive,
     run: t.activeRunId || t.latestRunId || null,
     ...(request ? {} : runDetails(t)),
-    activity,
+    // Give a thread whose timer ended a full week before Quiet takes it.
+    activity: wakesAt <= now ? Math.max(activity, wakesAt) : activity,
     background:
       t.runningSubagentCount > 0 ||
       t.pendingBackgroundTasks?.length > 0 ||
@@ -217,6 +258,7 @@ export function threadFor(t) {
     status: t.status,
     pending: [],
     title: '',
+    ...(snoozed && { wakesAt, awake: threadFor(t, wakesAt) }),
   }
 }
 
