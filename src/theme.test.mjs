@@ -16,7 +16,7 @@ function withoutLimitOverrides(css) {
   assert.ok(panel.includes('> button[class~="@2xl/pool:h-8"]:has(> div[class~="@2xl/pool:flex"])'))
   assert.ok(panel.includes('> span[class~="@2xl/pool:hidden"]'))
   assert.doesNotMatch(panel, /^ *content:|data-sidebar|!important/m)
-  const checked = panel.replace(/^ +(?:display: flex|position: absolute|width: 1\.375rem|height: (?:4rem|3rem|var\(--limits-bar-height\)|1\.875rem|1\.375rem|100%|0)|font-size: (?:1|0\.9375|0\.75)rem);$/gm, '')
+  const checked = panel.replace(/^ +(?:display: flex|position: absolute|width: 1\.375rem|height: (?:4rem|3rem|\.625rem|1\.875rem|1\.375rem|100%|0)|font-size: (?:1\.25|0\.9375|0\.75)rem);$/gm, '')
   return css.slice(0, start) + checked + css.slice(end)
 }
 
@@ -322,7 +322,7 @@ test('reading refinements keep native states and avoid decorative edge accents',
   for (const selector of [
     '.bg-sidebar-row-active', '.bg-sidebar-row-selected', '.chat-markdown',
     '[data-work-entry-id]', '[data-thread-details-card]', '[data-highlighted]',
-    '@container pool (width < 42rem)', '[style*="repeat(2,"]',
+    '@container pool (width < 42rem)', 'grid-template-columns: minmax(0, 1fr)',
   ]) assert.ok(reading.includes(selector), selector)
   assert.doesNotMatch(reading, /border-(left|right|bottom|inline-start|inline-end)|box-shadow:\s*inset|!important/)
   assert.match(css, /blockquote \{\s*border: 0;/)

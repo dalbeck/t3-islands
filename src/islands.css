@@ -87,8 +87,7 @@
       box-shadow: 0 0 0 1px var(--border);
 
       > .chat-markdown-codeblock-header {
-        /* T3 pins this header while long code scrolls under it. Keep it opaque. */
-        background-color: color-mix(in srgb, var(--code-foreground) 9%, var(--code-background));
+        /* T3 paints the sticky header and the gap under the timeline fade. */
         padding-block-end: .375rem;
         font-family: var(--font-mono);
       }
@@ -615,9 +614,20 @@
     padding: 0.875rem 1rem;
     row-gap: 0.625rem;
 
-    > .flex.flex-col .text-3xl {
-      font-size: 1rem;
-      line-height: 1.2;
+    /* Give the pool the full card width. Descriptions normally span two columns. */
+    grid-template-columns: minmax(0, 1fr);
+    > p { grid-column: 1 / -1; }
+
+    > .flex.flex-col {
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 0.25rem 0.75rem;
+
+      .text-3xl {
+        font-size: 1.25rem;
+        line-height: 1.2;
+      }
+      > .text-xs { margin-inline-start: auto; }
     }
   }
 
@@ -636,14 +646,13 @@
       column-gap: 1rem;
 
       > button[class~="@2xl/pool:h-8"]:has(> div[class~="@2xl/pool:flex"]) {
-        --limits-bar-height: 0.625rem;
         height: 3rem;
         background-color: transparent;
 
         /* Move the native fill, refill hatching and time marker together. */
         > div.absolute.inset-0 {
           top: auto;
-          height: var(--limits-bar-height);
+          height: .625rem;
           background-color: var(--muted);
 
           .opacity-35 {
@@ -673,6 +682,7 @@
           padding-inline: 0;
 
           > .font-semibold {
+            margin-inline-start: auto;
             font-size: 0.9375rem;
           }
 
@@ -687,12 +697,9 @@
           }
         }
 
-        [style*="repeat(2,"] > & > div.relative > .font-semibold {
-          margin-inline-start: auto;
-        }
-
-        /* Give reset text a separate line when two accounts share the row. */
-        [style*="repeat(2,"] > &:has(> div.relative > [class~="bg-background/85"]) {
+        /* Reserve the same second line across the pool, even for accounts
+           without a reset. Keep the tracks aligned across empty slots. */
+        .grid:has(.relative > .truncate):has([class~="bg-background/85"]) > & {
           height: 4rem;
           > div.relative {
             height: 3rem;
@@ -710,7 +717,8 @@
         &:has(> div.relative > .truncate) {
           > span[class~="@2xl/pool:hidden"] {
             display: flex;
-            inset: 0.25rem auto auto 0;
+            inset: 0.25rem auto auto;
+            inset-inline-start: 0;
             width: 1.375rem;
             height: 1.375rem;
             background-color: color-mix(in srgb, currentColor 10%, transparent);

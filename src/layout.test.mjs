@@ -220,16 +220,16 @@ test('Settled keeps its place, icon and alignment when it is empty', { skip }, a
 })
 
 // MarkdownCodeBlock.tsx. T3 pins the header while the code scrolls under it.
-test('a pinned code block header hides the code under it', { skip }, async () => {
+test('a pinned code block header keeps T3’s native backdrop', { skip }, async () => {
   const [background, plain] = await measure(
     `<div data-chat-canvas><div data-timeline-root><div data-message-role="assistant">
-      <div class="chat-markdown-codeblock"><div id="header" class="chat-markdown-codeblock-header">a.ts</div></div>
+      <div class="chat-markdown-codeblock"><div id="header" class="chat-markdown-codeblock-header bg-code">a.ts</div></div>
     </div></div></div><div id="plain" style="background: var(--code-background)"></div>`,
     `return ['header', 'plain'].map((id) => style(id).backgroundColor)`,
-    ':root { --code-foreground: #ffffff; --code-background: #202020; }',
+    ':root { --code-background: #202020; } .bg-code { background: var(--code-background); }',
   )
   assert.match(background, /^(?:rgb\(|color\(srgb [\d.]+ [\d.]+ [\d.]+\)$)/)
-  assert.notEqual(background, plain)
+  assert.equal(background, plain)
 })
 
 // UsageLimitsPooled.tsx. One account has no name, and T3 then picks a side for
@@ -418,3 +418,49 @@ for (const appearance of ['dark', 'light']) {
     assert.match(color, /color\(srgb/)
   })
 }
+
+// UsageLimitsPooled.tsx renders a separate legend below 42rem. A reset can
+// appear on just one account, but all the tracks must share a baseline.
+test('Limits shares the full card width and aligns mixed reset times', { skip }, async () => {
+  const account = (reset) => `<button class="@2xl/pool:h-8">
+    <div class="absolute inset-0"></div>
+    <div class="relative @2xl/pool:flex"><span class="truncate">Work</span>
+      <span class="font-semibold">75%</span>
+      ${reset ? '<span class="bg-background/85">in 2h</span>' : ''}
+    </div></button>`
+  const card = `<section class="grid"><div class="flex flex-col">
+      <span id="name">Weekly</span><span class="text-3xl" id="total">82%</span>
+      <span class="text-xs" id="refill">+12% in 2h</span></div>
+    <div class="@container/pool" id="pool"><div class="grid">
+      ${account(true)}${account(false)}${account(true)}
+      <button id="legend" class="@2xl/pool:hidden">Work</button>
+    </div></div><p>Details</p></section>`
+  for (const mode of ['light', 'dark']) {
+    const result = await measure(card, `
+      const rect = selector => document.querySelector(selector).getBoundingClientRect()
+      const section = document.querySelector('section')
+      const wide = [
+        rect('#pool').width, Math.abs(rect('#refill').right - rect('#pool').right) < 1,
+        rect('#total').left > rect('#name').right,
+        ...Array.from(document.querySelectorAll('.absolute'), el => el.getBoundingClientRect().bottom)
+      ]
+      section.style.width = '420px'
+      return [wide, style('legend').display, section.scrollWidth]
+    `, `@layer utilities {
+      section { width: 900px; grid-template-columns: 11rem 1fr; }
+      p { grid-column: span 2; }
+      .grid { display: grid; }
+      .flex { display: flex; flex-direction: column; }
+      #pool { container: pool / inline-size; }
+      #pool > div { grid-template-columns: repeat(3, 1fr); }
+      button { position: relative; }
+      .absolute { position: absolute; inset: 0; }
+      .relative { display: flex; }
+      #legend { display: flex; }
+      @container pool (min-width: 42rem) { #legend { display: none; } }
+    }`, mode)
+    const [[width, refill, inline, first, second, third], legend, narrow] = result
+    assert.deepEqual([width, refill, inline, legend, narrow], [868, true, true, 'flex', 420])
+    assert.deepEqual([second, third], [first, first])
+  }
+})
