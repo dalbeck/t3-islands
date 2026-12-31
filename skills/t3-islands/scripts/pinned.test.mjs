@@ -232,7 +232,7 @@ test('the shell row records a visible pin and its order only', () => {
   const row = threadFor(base)
   assert.deepEqual([row.pinned, row.pinOrder, row.excluded], [true, 'n', true])
   assert.equal(threadFor({ ...base, settledOverride: 'settled' }).pinned, undefined)
-  assert.equal(threadFor({ ...base, snoozedUntil: '2027-01-01T00:00:00Z' }).pinned, undefined)
+  assert.equal(threadFor({ ...base, snoozedUntil: '2999-01-01T00:00:00Z' }).pinned, undefined)
   assert.equal(threadFor({ ...base, pinnedAt: null }).pinned, undefined)
 })
 

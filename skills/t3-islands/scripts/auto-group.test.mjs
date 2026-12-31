@@ -71,7 +71,7 @@ test('never move existing threads, protected work, child threads or manual group
   for (const flags of [
     { createdAt: '2025-12-01' },
     { pinnedAt: 'now' },
-    { snoozedAt: 'now' },
+    { snoozedUntil: '2999-01-01' },
     { settledOverride: 'settled' },
     { archivedAt: 'now' },
     { deletedAt: 'now' },

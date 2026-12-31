@@ -103,7 +103,7 @@ test('protect current work, unread requests, excluded rows, private groups and i
     { runningSubagentCount: 1 },
     { pendingBackgroundTasks: [{}] },
     { pinnedAt: old },
-    { snoozedAt: old },
+    { snoozedAt: old, snoozedUntil: '2999-01-01' },
     { settledAt: old },
     { archivedAt: old },
     { delegatedFrom: {} },

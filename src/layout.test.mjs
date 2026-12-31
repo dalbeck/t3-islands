@@ -464,3 +464,26 @@ test('Limits shares the full card width and aligns mixed reset times', { skip },
     assert.deepEqual([second, third], [first, first])
   }
 })
+
+// ProjectContentSearchDialog.tsx places each match by its top offset. The
+// match rows are buttons, so the command item rules never reach them.
+test('a content match keeps its height and text position inside the popup', { skip }, async () => {
+  const row = (id, selected, off = '') => `<button id="${id}" ${off} role="option" aria-selected="${selected}"><span>12</span></button>`
+  const [box, plain, disabled] = await measure(
+    `<div data-command-palette="true"><section role="group">
+      ${row('on', true)}${row('plain', false)}${row('off', true, 'disabled')}</section></div>`,
+    `const section = document.querySelector('section').getBoundingClientRect()
+    const rect = (el) => el.getBoundingClientRect()
+    const on = document.getElementById('on')
+    return [
+      { left: rect(on).left - section.left, right: section.right - rect(on).right, height: rect(on).height,
+        text: rect(on.firstChild).left - section.left, radius: style('on').borderRadius, ring: style('on').boxShadow },
+      style('plain').boxShadow, style('off').boxShadow]`,
+    `:root { --ring: #3871e1; } @layer utilities { section { position: relative; width: 560px; }
+      button { position: absolute; inset-inline: 0; display: flex; width: 100%; height: 28px; padding: 0 12px; } }`,
+  )
+  assert.match(box.ring, /inset/)
+  delete box.ring
+  assert.deepEqual(box, { left: 6, right: 6, height: 28, text: 12, radius: '6px' })
+  assert.deepEqual([plain, disabled], ['none', 'none'])
+})
