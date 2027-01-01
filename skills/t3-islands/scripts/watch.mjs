@@ -1550,8 +1550,9 @@ function listen(ws, projection, origin) {
   ws.onmessage = ({ data }) => {
     if (closed) return
     try {
+      // T3 batches messages that queue behind a frame into one JSON array.
       for (const line of data.trim().split('\n'))
-        if (line) receive(JSON.parse(line))
+        if (line) for (const message of [JSON.parse(line)].flat()) receive(message)
     } catch {
       close(true)
     }

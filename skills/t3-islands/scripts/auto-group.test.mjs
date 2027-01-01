@@ -231,7 +231,8 @@ fi
         timer(()=>process.emit('SIGTERM'),80)
       }else if(msg.tag==='orchestration.dispatchCommand'){
         appendFileSync('commands',JSON.stringify(msg.payload)+'\\n')
-        this.deliver({_tag:'Exit',requestId:msg.id,exit:{_tag:'Success',value:{sequence:1}}})
+        // T3 sends messages that queue behind a frame together, as an array.
+        this.deliver([{_tag:'Pong'},{_tag:'Exit',requestId:msg.id,exit:{_tag:'Success',value:{sequence:1}}}])
       }
     }
   }
