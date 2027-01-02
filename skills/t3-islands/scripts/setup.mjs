@@ -6,11 +6,12 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { installedApp } from './compatibility.mjs'
@@ -185,10 +186,14 @@ async function main() {
     )
 }
 
-if (
+// macOS may pass /var/folders/... in argv while Node loads /private/var/...
+// Use the resolved entry path on Node versions predating import.meta.main.
+const isMain = import.meta.main ?? (
   process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+)
+if (isMain) {
   try {
     await main()
   } catch (error) {

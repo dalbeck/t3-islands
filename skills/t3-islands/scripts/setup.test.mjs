@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import {
+  symlinkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -146,4 +149,15 @@ test('the login entry skips an old Node and finds t3 outside Homebrew', (t) => {
   writeFileSync(join(dir, 't3'), '', { mode: 0o755 })
   assert.equal(findCommand('t3', `relative:/nowhere:${dir}`), join(dir, 't3'))
   assert.equal(findCommand('t3', '/nowhere'), undefined)
+})
+
+test('setup runs when the updater downloads through a symlinked temporary directory', (t) => {
+  const alias = join(folder(t), 'alias')
+  symlinkSync(fileURLToPath(new URL('.', import.meta.url)), alias, 'dir')
+  // An invalid flag exercises the entry point without touching an installation.
+  const run = spawnSync(process.execPath, [join(alias, 'setup.mjs'), '--invalid'], {
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 1)
+  assert.match(run.stderr, /Unknown option --invalid/)
 })
