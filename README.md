@@ -4,6 +4,10 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.7.1
+
+The Mac updater now runs setup when macOS gives it a temporary directory through a symbolic link. If the updater previously printed a release link and exited, [run it again](#install-on-a-mac). Wait for the message confirming the helper is connected.
+
 ## What’s new in 0.7.0
 
 A ship’s wheel marks a native T3 captain, even before it has workers. The striped shield still marks a thread that launched other work. T3 supplies the captain’s status, running count and requests for you.
@@ -216,7 +220,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.7.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.7.0 --generate-notes --draft
+gh release create v0.7.1 themes/*.json --target "$(git rev-parse HEAD)" --title v0.7.1 --generate-notes --draft
 ```
 
 ## License
