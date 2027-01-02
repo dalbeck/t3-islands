@@ -181,6 +181,7 @@ test('grouping-only installs allow owner and family logic without themes or proj
 test('native cues report missing markup independently of required hooks', () => {
   const required = Object.values(checks).flat()
   const samples = {
+    captainHandoffs: 'captainsEnabled thread.captain.assign claimId data-thread-move-over',
     groupSurfaces: 'group/thread-group relative data-sidebar-parent absolute start-3 sidebar-row-outline',
     projectFolders: 'data-project-folder sidebar-row-folder folder-multiline',
     activeTerminal: '"data-active-terminal":e===i?``:void 0',

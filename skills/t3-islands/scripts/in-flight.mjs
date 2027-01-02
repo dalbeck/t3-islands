@@ -104,6 +104,7 @@ function resolveProjectOwner(env, t, groups, projects, conflict) {
 // ledger.review[id].via === 'attention' handoffs) before ordinary planners run.
 export function drainLegacyAttention({
   threads,
+  reservedIds,
   attentionRecords = {},
   reviewRecords = {},
   awaitingEcho,
@@ -117,7 +118,7 @@ export function drainLegacyAttention({
       delete attentionRecords[id]
       continue
     }
-    if (awaitingEcho?.has(id)) {
+    if (reservedIds?.has(id) || awaitingEcho?.has(id)) {
       blockedLegacyIds.add(id)
       continue
     }

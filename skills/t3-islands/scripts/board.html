@@ -364,7 +364,7 @@
           aria-label="Search threads and projects"
         />
         <select aria-label="Project"></select>
-        <button id="qb" aria-pressed="false">Quarterbacks</button>
+        <button id="qb" aria-pressed="false">Captains</button>
         <button id="clear">Reset</button>
       </div>
       <details id="extra">
@@ -374,7 +374,7 @@
       <div class="lanes"></div>
       <footer>
         <span
-          >Choose one or more owners. Expand a quarterback to inspect its
+          >Choose one or more owners. Expand a captain to inspect its
           children.</span
         ><span id="history"></span>
       </footer>
@@ -572,6 +572,7 @@
           time,
         )
         n.append(foot)
+        if (t.native && !t.children.length) n.append(el('small', '', 'Captain · No workers listed'))
         if (t.children.length) {
           const d = el('details'),
             open = t.children.filter((c) => !c.settled).length
@@ -579,8 +580,8 @@
             el(
               'summary',
               '',
-              'Quarterback · ' +
-                (open ? open + ' open' : t.children.length + ' settled'),
+              (t.native ? 'Captain' : 'Quarterback') + ' · ' +
+                open + ' open · ' + (t.children.length - open) + ' settled',
             ),
           )
           const list = el('div', 'children')
@@ -589,7 +590,8 @@
             item.style.paddingLeft = Math.min(sub.depth, 4) * 10 + 'px'
             item.append(
               link(sub),
-              el('small', '', sub.settled ? 'Settled' : sub.status),
+              el('small', '', (sub.machine ? 'Mac ' + sub.machine + ' · cached · ' : 'Local · ') +
+                (sub.settled ? 'Settled' : sub.status)),
             )
             list.append(item)
           }
@@ -607,7 +609,7 @@
           return (
             visible(p) &&
             (!id || t.project === id) &&
-            (!qb || t.children.length) &&
+            (!qb || t.native || t.children.length) &&
             (!q ||
               [
                 t.title,

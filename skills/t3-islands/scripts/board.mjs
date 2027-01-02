@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
+import { captainBoard } from './families.mjs'
 import { classify, ownerKey } from './model.mjs'
 process.umask(0o077)
 const dir = join(homedir(), '.local/share/t3-islands')
@@ -32,12 +33,17 @@ function summary(t) {
   const href = t.link?.match(
     /\]\((t3-thread:\/\/v2\/[\w-]+\/[\w:.%-]+)\)$/,
   )?.[1]
-  return { title: t.title, status: t.status, settled: t.settled, href }
+  return {
+    title: t.title, status: t.status, settled: t.settled, href,
+    native: t.native, machine: t.machine,
+  }
 }
 const providers = JSON.parse(
   readFileSync(new URL('../../../src/providers.json', import.meta.url), 'utf8'),
 )
-const rows = classify(data)
+const roles = existsSync(join(dir, 'captains.json')) ? read('captains') : {}
+const linked = existsSync(join(dir, 'linked-repositories.json')) ? read('linked-repositories') : []
+const rows = captainBoard(data.env, classify(data), roles, linked)
 const lookup = new Map(rows.map((t) => [t.id, t]))
 function descendants(t, seen = new Set([t.id]), depth = 0) {
   return t.children.flatMap((child) => {
@@ -82,8 +88,8 @@ writeFileSync(join(dir, 'board.html'), html, { mode: 0o600 })
 console.log(
   cards.length +
     ' cards, ' +
-    cards.filter((t) => t.children.length && !t.settled).length +
-    ' open quarterbacks, ' +
+    cards.filter((t) => (t.native || t.children.length) && !t.settled).length +
+    ' open captains, ' +
     cards.filter((t) => !t.href).length +
     ' without links',
 )
