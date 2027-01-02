@@ -4,6 +4,16 @@ Eight light and dark themes for T3 Code, inspired by [JetBrains Islands](https:/
 
 ![T3 Code in the Islands theme. A dark window with a grouped sidebar, a conversation and a code review sits in front of the same window in light mode.](docs/images/hero.png)
 
+## What’s new in 0.7.0
+
+A ship’s wheel marks a native T3 captain, even before it has workers. The striped shield still marks a thread that launched other work. T3 supplies the captain’s status, running count and requests for you.
+
+On Nightly 7157, drag a group heading onto a captain to hand over eligible threads. When you promote a thread inside an owner group, choose **Only this thread** to keep unrelated projects out of the handoff. Islands pauses automatic grouping for assigned workers until T3 gives them back.
+
+Select **Captains** on the [thread board](docs/sidebar.md#use-the-islands-board-in-stock-t3) to see open and settled work. With [linked refresh](docs/sidebar.md#automatic-grouping-and-captain-markers-on-macos) enabled, you can open workers on the other Mac from the board. Their status comes from the last successful refresh.
+
+[Update the Mac helper](#install-on-a-mac) for these changes. The eight standalone themes are unchanged. Tested with T3 Code 0.1.19-nightly.20270102.7157.
+
 ## What’s new in 0.6.2
 
 On T3 Code Nightly 7124, the macOS helper stays connected. That Nightly can combine several messages into one, which made older helpers quit and restart every 30 seconds. The sidebar groups then updated only in short bursts. If you have the helper, [update it](#install-on-a-mac). The themes look the same as in 0.6.1.
@@ -206,7 +216,7 @@ Release when there is something worth installing. Versions stay at `0.x`: raise 
 
 ```sh
 git switch main && git pull
-gh release create v0.6.2 themes/*.json --target "$(git rev-parse HEAD)" --title v0.6.2 --generate-notes --draft
+gh release create v0.7.0 themes/*.json --target "$(git rev-parse HEAD)" --title v0.7.0 --generate-notes --draft
 ```
 
 ## License

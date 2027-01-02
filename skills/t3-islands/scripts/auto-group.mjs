@@ -218,6 +218,10 @@ export function threadFor(t, now = Date.now()) {
   return {
     id: t.id,
     project: t.projectId,
+    ...(t.captain && { nativeCaptain: true }),
+    ...(t.delegatedFrom?.claimId != null && { claimed: true }),
+    ...(t.lineage?.relationshipToParent === 'subagent' &&
+      !t.lineage.workflowStep && { localParent: t.lineage.parentThreadId }),
     created: Date.parse(t.createdAt),
     group: t.group || null,
     child: !!(
@@ -240,6 +244,7 @@ export function threadFor(t, now = Date.now()) {
     // Give a thread whose timer ended a full week before Quiet takes it.
     activity: wakesAt <= now ? Math.max(activity, wakesAt) : activity,
     background:
+      !!t.captain ||
       t.runningSubagentCount > 0 ||
       t.pendingBackgroundTasks?.length > 0 ||
       t.goal?.status === 'active',

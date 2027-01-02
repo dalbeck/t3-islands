@@ -71,6 +71,69 @@ export function launchParent(id, projection) {
   return null
 }
 
+// A handoff can leave the original group and launch record intact. Freeze
+// temporary memberships until T3 gives the worker back, including after restart.
+export function assignedWorkers(threads) {
+  const ids = new Set()
+  for (const t of threads.values())
+    if (t.claimed || threads.get(t.localParent)?.nativeCaptain) ids.add(t.id)
+  return ids
+}
+
+function localClaim(env, r) {
+  return (
+    r.captainEnv === env &&
+    r.environmentId !== env &&
+    groupID.test(r.environmentId) &&
+    threadID.test(r.threadId) &&
+    threadID.test(r.captainId)
+  )
+}
+
+// Native workers live inside T3's captain panel. Count them without drawing
+// rails to hidden rows or saving a reversible assignment as launch history.
+export function nativeSignals(env, threads, linked, signals) {
+  const native = new Set()
+  for (const t of threads.values())
+    if (t.nativeCaptain && !t.closed && !t.child && threadID.test(t.id))
+      native.add(t.id)
+  if (native.size) signals.native = [...native].sort()
+  else delete signals.native
+  function count(parent) {
+    if (!native.has(parent)) return
+    signals.counts[parent] = (signals.counts[parent] ?? 0) + 1
+    delete signals.progress[parent]
+  }
+  for (const t of threads.values())
+    if (!t.closed && t.id !== t.localParent && !t.claimed) count(t.localParent)
+  for (const r of linked)
+    if (localClaim(env, r)) count(r.captainId)
+}
+
+// Board snapshots stay local. A linked worker has an opaque scoped link and
+// a cached state only. Never join two machines on an unqualified thread ID.
+export function captainBoard(env, rows, roles, linked) {
+  if (!groupID.test(env) || roles.env !== env) return rows
+  const native = new Set(roles.sidebar?.native)
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  for (const id of native) {
+    const row = byId.get(id)
+    if (row && !row.settled) row.native = true
+  }
+  for (const r of linked) {
+    const parent = byId.get(r.captainId)
+    if (!parent?.native || !localClaim(env, r)) continue
+    parent.children.push({
+      id: r.environmentId + ':' + r.threadId,
+      title: 'Linked worker · ' + r.threadId.slice(-8),
+      machine: r.environmentId.slice(0, 8),
+      link: '[Worker](t3-thread://v2/' + r.environmentId + '/' + r.threadId + ')',
+      status: r.status,
+    })
+  }
+  return rows
+}
+
 export function visibleFamilies(threads, parents) {
   const byParent = new Map()
   for (const [child, parent] of Object.entries(parents)) {
@@ -79,6 +142,8 @@ export function visibleFamilies(threads, parents) {
     if (
       !c ||
       !p ||
+      p.child ||
+      c.child ||
       p.excluded ||
       c.excluded ||
       !groupID.test(p.group?.id) ||

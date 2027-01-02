@@ -39,6 +39,8 @@ import {
   threadID,
   isLaunch,
   launchParent,
+  assignedWorkers,
+  nativeSignals,
   visibleFamilies,
   sidebarSignals,
   attentionSignals,
@@ -271,7 +273,11 @@ const report = (state) => {
       inFlight: Object.values(ledger.inFlight).filter((v) => !v.skip).length,
       attention: Object.values(ledger.attention).filter((v) => !v.skip).length,
       pinned: Object.values(ledger.pinned).filter((v) => !v.skip).length,
-      captains: families.length + sidebar.captains.length,
+      captains: new Set([
+        ...families.map((family) => family.parent),
+        ...sidebar.captains,
+        ...(sidebar.native ?? []),
+      ]).size,
       families: families.length,
       markers: markerStatus,
       logos: ledger.logos?.length || 0,
@@ -543,8 +549,8 @@ function listen(ws, projection, origin) {
   const segPattern = /^[a-z0-9_.-]{1,255}$/i
   const validSeg = (s) =>
     typeof s === 'string' && segPattern.test(s) && s !== '.' && s !== '..'
-  const readLinkedRows = () =>
-    read('linked-repositories', []).filter(
+  const readLinkedRows = (rows = read('linked-repositories', [])) =>
+    rows.filter(
       (r) =>
         groupID.test(r.environmentId) &&
         threadID.test(r.threadId) &&
@@ -567,7 +573,8 @@ function listen(ws, projection, origin) {
       return
     }
     const now = Date.now()
-    const allLinked = readLinkedRows()
+    const snapshot = read('linked-repositories', [])
+    const allLinked = readLinkedRows(snapshot)
     const { threads: listed, linked: linkedRows } = withoutMovedCopies(
       threads,
       allLinked,
@@ -578,6 +585,12 @@ function listen(ws, projection, origin) {
       ...sidebarSignals(listed, parents, sidebarMode),
       progress: completion.progress(),
     }
+    // The board labels cached remote states. Live sidebar totals need a
+    // recent heartbeat from the configured machine.
+    const claims = now - Date.parse(linked?.status.at) < linkedFreshMs
+      ? snapshot.filter((r) => r.environmentId === linkedEnvironmentId)
+      : []
+    nativeSignals(env, listed, claims, signals)
     if (managed) {
       delete signals.quiet
       delete signals.attentionGroup
@@ -746,7 +759,7 @@ function listen(ws, projection, origin) {
     if (echo.timedOut) return close(true)
     noteDeadline(echo.nextDeadline)
     const groups = read('groups')
-    let blockedLegacyIds = new Set()
+    const reservedIds = assignedWorkers(threads)
     if (!check && managed && allowed.groups) {
       if (finalizeWorkingReleases(threads, ledger.working, awaitingEcho))
         persist()
@@ -761,11 +774,12 @@ function listen(ws, projection, origin) {
         const priorRev = JSON.stringify(ledger.review)
         const legacy = drainLegacyAttention({
           threads,
+          reservedIds,
           attentionRecords: ledger.attention,
           reviewRecords: ledger.review,
           awaitingEcho,
         })
-        blockedLegacyIds = legacy.blockedLegacyIds
+        for (const id of legacy.blockedLegacyIds) reservedIds.add(id)
         if (
           priorAttn !== JSON.stringify(ledger.attention) ||
           priorRev !== JSON.stringify(ledger.review)
@@ -813,10 +827,10 @@ function listen(ws, projection, origin) {
           handled,
           since,
           awaitingEcho,
-          reservedIds: blockedLegacyIds,
+          reservedIds,
           drain: drain || sidebarMode !== 'inflight',
         })
-        for (const id of plan.reserved) blockedLegacyIds.add(id)
+        for (const id of plan.reserved) reservedIds.add(id)
         if (prior !== state()) persist()
         if (plan.moves.length) {
           armSettle(earliest)
@@ -851,7 +865,7 @@ function listen(ws, projection, origin) {
             records: ledger.review,
             workingRecords: ledger.working,
             awaitingEcho,
-            reservedIds: blockedLegacyIds,
+            reservedIds,
             mode: 'inflight',
             drain: true,
           })
@@ -890,7 +904,7 @@ function listen(ws, projection, origin) {
           since,
           launches,
           awaitingEcho,
-          reservedIds: blockedLegacyIds,
+          reservedIds,
           temporaryLedgers,
           inFlightDwell,
           visitTime,
@@ -937,7 +951,7 @@ function listen(ws, projection, origin) {
             evictWorking: false,
             awaitingEcho,
             launchWitnesses,
-            reservedIds: blockedLegacyIds,
+            reservedIds,
             temporaryLedgers,
             inFlightGroup: IN_FLIGHT_GROUP,
           },
@@ -978,7 +992,7 @@ function listen(ws, projection, origin) {
             records: ledger.inFlight,
             ledger,
             awaitingEcho,
-            reservedIds: blockedLegacyIds,
+            reservedIds,
             temporaryLedgers,
             inFlightDwell,
             takeoverWait,
@@ -1014,7 +1028,7 @@ function listen(ws, projection, origin) {
           records: ledger.review,
           workingRecords: ledger.working,
           awaitingEcho,
-          reservedIds: blockedLegacyIds,
+          reservedIds,
           mode: 'bands',
           drain,
         })
@@ -1050,7 +1064,7 @@ function listen(ws, projection, origin) {
             evictWorking: !drain,
             awaitingEcho,
             launchWitnesses,
-            reservedIds: blockedLegacyIds,
+            reservedIds,
             temporaryLedgers,
           },
         )
@@ -1107,7 +1121,7 @@ function listen(ws, projection, origin) {
         inFlight: ledger.inFlight,
         attention: ledger.attention,
         awaitingEcho,
-        reservedIds: blockedLegacyIds,
+        reservedIds,
         quiet: ledger.quiet,
         mode: sidebarMode,
         now,
@@ -1223,7 +1237,7 @@ function listen(ws, projection, origin) {
           inFlight: ledger.inFlight,
           inFlightId: IN_FLIGHT_GROUP.id,
           pinnedId: PINNED_GROUP.id,
-          reservedIds: blockedLegacyIds,
+          reservedIds,
         })
       : []
     if (check) {
@@ -1318,6 +1332,7 @@ function listen(ws, projection, origin) {
         ) {
           linked = linkedRefresh({
             origin,
+            localEnv: env,
             environmentId: linkedEnvironmentId,
             read,
             save,

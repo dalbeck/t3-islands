@@ -37,11 +37,25 @@
     return rows
   }
   const projects = await list('project', {})
-  const threads = await list('thread', { allProjects: true, archived: false, settled: false, snoozed: false })
+  const threads = await list('thread', { allProjects: true, includeSubagents: true, excludeLocalSubagents: true, archived: false, settled: false, snoozed: false })
   const seg = /^[a-z0-9_.-]{1,255}$/i
   const validSeg = s => typeof s === 'string' && seg.test(s) && s !== '.' && s !== '..'
   const rows = []
   for (const t of threads.values()) {
+    const from = t.delegatedFrom
+    if (from?.claimId != null) {
+      if (from.environmentId === links.environmentId && groupID.test(from.environmentId) && threadID.test(from.threadId) &&
+          threadID.test(t.threadId) && !t.archivedAt && !t.settled && !t.snoozed)
+        rows.push({
+          environmentId, threadId: t.threadId,
+          captainEnv: from.environmentId, captainId: from.threadId,
+          status: t.waitingForInput ? 'waiting' :
+            ['running', 'queued', 'starting', 'preparing', 'waiting', 'completed',
+              'failed', 'interrupted', 'cancelled', 'rolled_back'].includes(t.status)
+              ? t.status : 'idle',
+        })
+      continue
+    }
     const group = t.group?.id
     if (typeof t.threadId !== 'string' || !threadID.test(t.threadId) || !groupID.test(group)) continue
     if (!groups.has(group) || t.archivedAt || t.pinned || t.snoozed || t.settled) continue

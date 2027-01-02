@@ -148,7 +148,7 @@ export async function linkedClient(origin) {
   }
 }
 
-export async function linkedRows(list, environmentId, groups) {
+export async function linkedRows(list, environmentId, groups, localEnv) {
   async function pages(kind, args) {
     const rows = new Map()
     let cursor
@@ -173,23 +173,40 @@ export async function linkedRows(list, environmentId, groups) {
   }
   const threads = await pages('thread', {
     allProjects: true,
+    includeSubagents: true,
+    excludeLocalSubagents: true,
     archived: false,
     settled: false,
     snoozed: false,
   })
   const active = [...threads.values()].filter(
     (t) =>
-      groups.has(t.group?.id) &&
+      (t.delegatedFrom?.claimId != null || groups.has(t.group?.id)) &&
       !t.archivedAt &&
-      (!t.pinned || shelves.includes(t.group.id)) &&
+      (t.delegatedFrom?.claimId != null || !t.pinned || shelves.includes(t.group?.id)) &&
       !t.snoozed &&
       !t.settled &&
       threadID.test(t.threadId),
   )
   if (!active.length) return []
-  const projects = await pages('project', {})
+  const projects = active.some((t) => t.delegatedFrom?.claimId == null)
+    ? await pages('project', {}) : new Map()
   const rows = []
   for (const t of active) {
+    const from = t.delegatedFrom
+    if (from?.claimId != null) {
+      if ((!localEnv || from.environmentId === localEnv) &&
+          groupID.test(from.environmentId) && threadID.test(from.threadId))
+        rows.push({
+          environmentId, threadId: t.threadId,
+          captainEnv: from.environmentId, captainId: from.threadId,
+          status: t.waitingForInput ? 'waiting' :
+            ['running', 'queued', 'starting', 'preparing', 'waiting', 'completed',
+              'failed', 'interrupted', 'cancelled', 'rolled_back'].includes(t.status)
+              ? t.status : 'idle',
+        })
+      continue
+    }
     const identity = projects.get(t.projectId)?.repositoryIdentity
     const gitHost = ['github', 'gitlab'].includes(identity?.provider)
     const label = gitHost ? repositoryName(identity) : undefined
@@ -247,6 +264,7 @@ export function withoutMovedCopies(threads, linked) {
 // must not erase headings or delay local grouping.
 export function linkedRefresh({
   origin,
+  localEnv,
   environmentId,
   groups,
   read,
@@ -263,22 +281,22 @@ export function linkedRefresh({
     try {
       client ??= await open(origin)
       if (stopped) return
-      const rows = await linkedRows(client.list, environmentId, groups())
+      const rows = await linkedRows(client.list, environmentId, groups(), localEnv)
       if (stopped) return
       const prior = read('linked-repositories', [])
       const next = [
         ...prior.filter((r) => r.environmentId !== environmentId),
         ...rows,
       ]
-      if (JSON.stringify(next) !== JSON.stringify(prior)) {
-        save('linked-repositories', next)
-        changed()
-      }
+      const dirty = JSON.stringify(next) !== JSON.stringify(prior)
+      const reconnected = status.state !== 'current' && rows.some((r) => r.captainId)
+      if (dirty) save('linked-repositories', next)
       Object.assign(status, {
         state: 'current',
         rows: rows.length,
         at: new Date().toISOString(),
       })
+      if (dirty || reconnected) changed()
     } catch (error) {
       status.state = 'retry'
       // Keep the local session while the linked Mac is offline.

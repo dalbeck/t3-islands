@@ -20,6 +20,9 @@ import { join } from 'node:path'
 
 const start = '/* Islands captain markers */'
 const end = '/* End Islands captain markers */'
+const wheel = encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6.4"/><path d="M10 1v18M1 10h18M3.6 3.6l12.8 12.8M3.6 16.4 16.4 3.6"/></svg>',
+)
 // Two transparent chevrons cut out of a monochrome captain shield.
 const shield = encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1.7C12.5 3.3 15.3 4 17 4.2V9.1C17 13.9 13.7 16.6 10 18.3C6.3 16.6 3 13.9 3 9.1V4.2Q6.4 3.7 10 1.7Z M6 8.6 10 5.8 14 8.6 13.2 9.8 10 7.6 6.8 9.8Z M6 11.8 10 9 14 11.8 13.2 13 10 10.8 6.8 13Z"/></svg>',
@@ -104,7 +107,7 @@ const branch = encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M4 3v5a4 4 0 0 0 4 4h8m-4-4 4 4-4 4" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
 )
 
-function splitMarkers(env, { captains = [], children = [], pinned, inFlight } = {}, mode = 'bands') {
+function splitMarkers(env, { native = [], captains = [], children = [], pinned, inFlight } = {}, mode = 'bands') {
   function icon(ids, mask, sections) {
     if (!ids.length) return ''
     const refs = ids.map((id) => rowRef(env, id))
@@ -124,8 +127,9 @@ function splitMarkers(env, { captains = [], children = [], pinned, inFlight } = 
   }
   const both = `:is([data-sidebar-section="working"],[data-sidebar-section="active"]${pinned || inFlight?.pinned ? ',[data-sidebar-section="pinned"]' : ''})`
   return (
-    icon(captains, shield, mode === 'inflight' ? both : '[data-sidebar-section="working"]') +
-    icon(children, branch, both)
+    icon(native, wheel, ':is([data-sidebar-section="active"],[data-sidebar-section="working"],[data-sidebar-section="pinned"])') +
+    icon(captains.filter((id) => !native.includes(id)), shield, mode === 'inflight' ? both : '[data-sidebar-section="working"]') +
+    icon(children.filter((id) => !native.includes(id)), branch, both)
   )
 }
 

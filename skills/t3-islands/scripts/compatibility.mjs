@@ -120,6 +120,7 @@ function buildMatchers(needed) {
 // Optional native cues can disappear without making theme writes unsafe.
 // Check the pane attribute assignment separately from T3's focus selector.
 const cues = {
+  captainHandoffs: ['captainsEnabled', 'thread.captain.assign', 'claimId', 'data-thread-move-over'],
   groupSurfaces: ['group/thread-group relative', 'data-sidebar-parent', 'absolute start-3', 'sidebar-row-outline'],
   projectFolders: ['data-project-folder', 'sidebar-row-folder', 'folder-multiline'],
   activeTerminal: ['"data-active-terminal":'],
